@@ -5,7 +5,7 @@ import com.talentbridge.entity.Availability;
 import com.talentbridge.enums.AvailabilityOwnerType;
 import com.talentbridge.exception.ObjectNotFound;
 import com.talentbridge.exception.ParameterNotFound;
-import com.talentbridge.exception.AcionNotAllowed;
+import com.talentbridge.exception.ActionNotAllowed;
 import com.talentbridge.repository.AvailabilityRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -51,7 +51,7 @@ public class AvailabilityService {
         if (!organisationId.equals(nouvellesInformations.getOrganisationId()) ||
                 !availability.getOwnerId().equals(nouvellesInformations.getOwnerId()) ||
                 availability.getOwnerType() != nouvellesInformations.getOwnerType()) {
-            throw new AcionNotAllowed("L'organisation et le propriétaire d'une disponibilité ne peuvent pas être modifiés");
+            throw new ActionNotAllowed("L'organisation et le propriétaire d'une disponibilité ne peuvent pas être modifiés");
         }//the owner id and typw given shouldn't be different from what we're updating
 
         availability.setStartDateTime(nouvellesInformations.getStartDateTime());

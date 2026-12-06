@@ -1,7 +1,49 @@
 package com.talentbridge.exception;
 
-public class GlobalExceptionHandler extends RuntimeException {
-    public GlobalExceptionHandler(String message) {
-        super(message);
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+// Transforme les exceptions en réponses HTTP propres (au lieu d'une erreur 500).
+// Version commune : contient les exceptions de Dounia (M2) et celles du M3.
+@RestControllerAdvice
+public class GlobalExceptionHandler {
+
+    // ---------- M2 (Dounia) ----------
+
+    @ExceptionHandler(ResourceNotFoundException.class)
+    public ResponseEntity<String> handleNotFound(ResourceNotFoundException exception) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(exception.getMessage());   // 404
+    }
+
+    @ExceptionHandler(BusinessRuleException.class)
+    public ResponseEntity<String> handleBusinessRule(BusinessRuleException exception) {
+        return ResponseEntity.badRequest().body(exception.getMessage());                    // 400
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<String> handleInvalidArgument(IllegalArgumentException exception) {
+        return ResponseEntity.badRequest().body(exception.getMessage());                    // 400
+    }
+
+    // ---------- M3 ----------
+
+    // Donnée manquante ou invalide
+    @ExceptionHandler(ParameterNotFound.class)
+    public ResponseEntity<String> handleParameterNotFound(ParameterNotFound exception) {
+        return ResponseEntity.badRequest().body(exception.getMessage());                    // 400
+    }
+
+    // Objet introuvable (ou appartenant à une autre organisation)
+    @ExceptionHandler(ObjectNotFound.class)
+    public ResponseEntity<String> handleObjectNotFound(ObjectNotFound exception) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(exception.getMessage());   // 404
+    }
+
+    // Action interdite dans l'état actuel (transition invalide, créneau déjà pris...)
+    @ExceptionHandler(ActionNotAllowed.class)
+    public ResponseEntity<String> handleTransitionNotAllowed(ActionNotAllowed exception) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(exception.getMessage());    // 409
     }
 }

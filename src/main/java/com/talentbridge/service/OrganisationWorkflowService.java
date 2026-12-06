@@ -6,7 +6,7 @@ import com.talentbridge.entity.WorkflowStage;
 import com.talentbridge.enums.WorkflowStageType;
 import com.talentbridge.exception.ObjectNotFound;
 import com.talentbridge.exception.ParameterNotFound;
-import com.talentbridge.exception.AcionNotAllowed;
+import com.talentbridge.exception.ActionNotAllowed;
 import com.talentbridge.repository.OrganisationWorkflowRepository;
 import com.talentbridge.repository.WorkflowStageRepository;
 import lombok.RequiredArgsConstructor;
@@ -85,7 +85,7 @@ public class OrganisationWorkflowService {
         OrganisationWorkflow workflow = getWorkflowById(workflowId, organisationId);
 
         if (workflow.isActive()) {
-            throw new AcionNotAllowed("Impossible de modifier un workflow actif");
+            throw new ActionNotAllowed("Impossible de modifier un workflow actif");
         }
 
         if (nom == null || nom.isBlank() || stageType == null || ordre == null || ordre <= 0) {
@@ -96,7 +96,7 @@ public class OrganisationWorkflowService {
 
         for (WorkflowStage stage : stages) {
             if (stage.getOrdre().equals(ordre)) {
-                throw new AcionNotAllowed("Une étape existe déjà avec cet ordre");
+                throw new ActionNotAllowed("Une étape existe déjà avec cet ordre");
             }
         }
 
@@ -119,7 +119,7 @@ public class OrganisationWorkflowService {
         OrganisationWorkflow workflow = getWorkflowById(workflowId, organisationId);
 
         if (stageRepo.findByWorkflow_IdOrderByOrdreAsc(workflowId).isEmpty()) {
-            throw new AcionNotAllowed("Impossible d'activer un workflow sans étapes");
+            throw new ActionNotAllowed("Impossible d'activer un workflow sans étapes");
         }
 
         List<OrganisationWorkflow> workflows = workflowRepo.findByOrganisationId(organisationId);

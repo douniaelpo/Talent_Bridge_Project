@@ -9,7 +9,7 @@ import com.talentbridge.enums.InterviewStatut;
 import com.talentbridge.enums.WorkflowStageType;
 import com.talentbridge.exception.ObjectNotFound;
 import com.talentbridge.exception.ParameterNotFound;
-import com.talentbridge.exception.AcionNotAllowed;
+import com.talentbridge.exception.ActionNotAllowed;
 import com.talentbridge.repository.ApplicationRepository;
 import com.talentbridge.repository.AvailabilityRepository;
 import com.talentbridge.repository.InterviewRepository;
@@ -61,7 +61,7 @@ public class InterviewService {
         Interview interview = getInterviewById(interviewId, organisationId);
 
         if (interview.getStatut() != InterviewStatut.SCHEDULED) {
-            throw new AcionNotAllowed("Seuls les entretiens programmés peuvent être modifiés");
+            throw new ActionNotAllowed("Seuls les entretiens programmés peuvent être modifiés");
         }
 
 
@@ -136,7 +136,7 @@ public class InterviewService {
     private Interview changerStatut(Long interviewId, Long organisationId, InterviewStatut nouveauStatut) {
         Interview interview = getInterviewById(interviewId, organisationId);
         if (interview.getStatut() != InterviewStatut.SCHEDULED) {
-            throw new AcionNotAllowed("Seuls les entretiens programmés peuvent être annulés ou terminés");
+            throw new ActionNotAllowed("Seuls les entretiens programmés peuvent être annulés ou terminés");
         }
         interview.setStatut(nouveauStatut);
         return interviewRepo.save(interview);
@@ -179,13 +179,13 @@ public class InterviewService {
 
     private void verifierCandidatureEtEtape(Application application, WorkflowStage stage) {
         if (application.getStatut() != ApplicationStatut.EN_ATTENTE) {
-            throw new AcionNotAllowed("Cette candidature est déjà clôturée");
+            throw new ActionNotAllowed("Cette candidature est déjà clôturée");
         }
         if (stage.getStageType() != WorkflowStageType.ENTRETIEN) {
-            throw new AcionNotAllowed("L'entretien doit être associé à une étape de type ENTRETIEN");
+            throw new ActionNotAllowed("L'entretien doit être associé à une étape de type ENTRETIEN");
         }
         if (!application.getCurrentStage().getId().equals(stage.getId())) {
-            throw new AcionNotAllowed("L'entretien doit être associé à l'étape actuelle de la candidature");
+            throw new ActionNotAllowed("L'entretien doit être associé à l'étape actuelle de la candidature");
         }
     }
 
@@ -205,21 +205,21 @@ public class InterviewService {
         LocalDateTime debut = LocalDateTime.of(interview.getScheduledStart(), interview.getHoraireInterview());
         LocalDateTime fin = LocalDateTime.of(interview.getScheduledStart(), interview.getHoraireFin());
         if (!availabilityRepo.estDisponible(organisationId, candidatId, AvailabilityOwnerType.CANDIDAT, debut, fin)) {
-            throw new AcionNotAllowed("Le candidat n'est pas disponible pour cette période");
+            throw new ActionNotAllowed("Le candidat n'est pas disponible pour cette période");
         }
         if (!availabilityRepo.estDisponible(organisationId, evaluateurId, AvailabilityOwnerType.EVALUATEUR, debut, fin)) {
-            throw new AcionNotAllowed("L'évaluateur n'est pas disponible pour cette période");
+            throw new ActionNotAllowed("L'évaluateur n'est pas disponible pour cette période");
         }
 
 
         if (interviewRepo.existeConflitEvaluateur(organisationId, evaluateurId, interview.getScheduledStart(),
                 InterviewStatut.SCHEDULED, interview.getHoraireInterview(), interview.getHoraireFin(), interviewId)) {
-            throw new AcionNotAllowed("L'évaluateur possède déjà un entretien à cette période");
+            throw new ActionNotAllowed("L'évaluateur possède déjà un entretien à cette période");
         }
 
         if (interviewRepo.existeConflitCandidat(organisationId, candidatId, interview.getScheduledStart(),
                 InterviewStatut.SCHEDULED, interview.getHoraireInterview(), interview.getHoraireFin(), interviewId)) {
-            throw new AcionNotAllowed("Le candidat possède déjà un entretien à cette période");
+            throw new ActionNotAllowed("Le candidat possède déjà un entretien à cette période");
 
 
         }

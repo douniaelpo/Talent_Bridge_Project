@@ -7,7 +7,7 @@ import com.talentbridge.enums.ApplicationStatut;
 import com.talentbridge.enums.WorkflowStageType;
 import com.talentbridge.exception.ObjectNotFound;
 import com.talentbridge.exception.ParameterNotFound;
-import com.talentbridge.exception.AcionNotAllowed;
+import com.talentbridge.exception.ActionNotAllowed;
 import com.talentbridge.repository.ApplicationRepository;
 import com.talentbridge.repository.EvaluationRepository;
 import com.talentbridge.repository.WorkflowStageRepository;
@@ -43,7 +43,7 @@ public class EvaluationService {
         verifierCandidatureEtEtape(application, stage);
 
         if (evaluationRepo.existsByApplication_IdAndWorkflowStage_Id(application.getId(), stage.getId())) {
-            throw new AcionNotAllowed("Une évaluation existe déjà pour cette étape");
+            throw new ActionNotAllowed("Une évaluation existe déjà pour cette étape");
         }
 
         evaluation.setApplication(application);
@@ -103,13 +103,13 @@ public class EvaluationService {
 
     private void verifierCandidatureEtEtape(Application application, WorkflowStage stage) {
         if (application.getStatut() != ApplicationStatut.EN_ATTENTE) {
-            throw new AcionNotAllowed("Cette candidature est déjà clôturée");
+            throw new ActionNotAllowed("Cette candidature est déjà clôturée");
         }
         if (stage.getStageType() != WorkflowStageType.EVALUATION_TECHNIQUE) {
-            throw new AcionNotAllowed("L'évaluation doit être associée à une étape de type EVALUATION_TECHNIQUE");
+            throw new ActionNotAllowed("L'évaluation doit être associée à une étape de type EVALUATION_TECHNIQUE");
         }
         if (!application.getCurrentStage().getId().equals(stage.getId())) {
-            throw new AcionNotAllowed("L'évaluation doit être associée à l'étape actuelle de la candidature");
+            throw new ActionNotAllowed("L'évaluation doit être associée à l'étape actuelle de la candidature");
         }
     }
 }
