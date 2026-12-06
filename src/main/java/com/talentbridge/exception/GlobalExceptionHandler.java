@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    // ---------- M2 (Dounia) ----------
+
 
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<String> handleNotFound(ResourceNotFoundException exception) {
@@ -27,7 +27,7 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().body(exception.getMessage());                    // 400
     }
 
-    // ---------- M3 ----------
+    
 
     // Donnée manquante ou invalide
     @ExceptionHandler(ParameterNotFound.class)
