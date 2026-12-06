@@ -1,4 +1,3 @@
-
 package com.talentbridge.service;
 
 import com.talentbridge.entity.Application;
@@ -23,60 +22,39 @@ public class DecisionService {
 
     private final DecisionRepository decisionRepo;
     private final ApplicationRepository appRepo;
+    private final ApplicationWorkflowHistoriqueService historiqueService;
 
     @Transactional
     public Decision prendreDecision(Long applicationId, Long organisationId, Long decidedBy,
                                     DecisionType decisionType, String raison) {
 
-        if (applicationId == null || applicationId <= 0) {
-            throw new ParameterNotFound("L'id de la candidature est invalide");
-        }
-
-        if (organisationId == null || organisationId <= 0) {
-            throw new ParameterNotFound("L'id de l'organisation est invalide");
-        }
-
-        if (decidedBy == null || decidedBy <= 0) {
-            throw new ParameterNotFound("L'id du décideur est invalide");
-        }
-
         if (decisionType == null) {
             throw new ParameterNotFound("Le type de décision est obligatoire");
         }
-
         if (raison == null || raison.isBlank()) {
             throw new ParameterNotFound("La raison de la décision est obligatoire");
         }
 
-        Application application = appRepo.findById(applicationId)
-                .orElseThrow(() -> new ObjectNotFound("Candidature introuvable avec l'id : " + applicationId));
 
-        if (application.getOrganisationId() == null ||
-                !application.getOrganisationId().equals(organisationId)) {
-            throw new TransitionNotAllowed("Cette candidature n'appartient pas à cette organisation");
-        }
+        Application application = appRepo.findByIdAndOrganisationId(applicationId, organisationId)
+                .orElseThrow(() -> new ObjectNotFound("Candidature introuvable"));
 
-        if (application.getStatut() != ApplicationStatut.EN_ATTENTE) {
-            throw new TransitionNotAllowed("Cette candidature possède déjà un statut final");
-        }
-
-        if (decisionRepo.existsByApplication_Id(applicationId)) {
-            throw new TransitionNotAllowed("Une décision existe déjà pour cette candidature");
+        if (application.getStatut() != ApplicationStatut.EN_ATTENTE
+                || decisionRepo.existsByApplication_Id(applicationId)) {
+            throw new TransitionNotAllowed("Une décision a déjà été prise pour cette candidature");
         }
 
         if (decisionType == DecisionType.ACCEPTED) {
 
-            if (application.getCurrentStage() == null ||
-                    application.getCurrentStage().getStageType() != WorkflowStageType.DECISION_FINALE) {
+             if (application.getCurrentStage().getStageType() != WorkflowStageType.DECISION_FINALE) {
                 throw new TransitionNotAllowed("L'acceptation est autorisée uniquement à l'étape de décision finale");
             }
-
             application.setStatut(ApplicationStatut.ACCEPTE);
-
-        } else if (decisionType == DecisionType.REJECTED) {
+        } else {
 
             application.setStatut(ApplicationStatut.REJETE);
         }
+        appRepo.save(application);
 
         Decision decision = new Decision();
         decision.setOrganisationId(organisationId);
@@ -85,9 +63,12 @@ public class DecisionService {
         decision.setDecisionType(decisionType);
         decision.setRaison(raison);
         decision.setDecisionDate(LocalDateTime.now());
+        Decision saved = decisionRepo.save(decision);
 
-        appRepo.save(application);
 
-        return decisionRepo.save(decision);
+
+        historiqueService.enregistrerDecision(application, decidedBy, raison);
+
+        return saved;
     }
 }

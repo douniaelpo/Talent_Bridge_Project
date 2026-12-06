@@ -1,8 +1,6 @@
-
 package com.talentbridge.entity;
 
-import com.talentbridge.entity.Application;
-import com.talentbridge.entity.WorkflowStage;
+import com.talentbridge.enums.ApplicationStatut;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -15,7 +13,6 @@ import java.time.LocalDateTime;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-
 @Entity
 @Table(name = "APPLICATION_WORKFLOW_HISTORIQUE")
 public class ApplicationWorkflowHistorique {
@@ -27,7 +24,7 @@ public class ApplicationWorkflowHistorique {
     @Column(name = "organisation_id", nullable = false)
     private Long organisationId;
 
-    @ManyToOne(fetch = FetchType.LAZY)//load when needed
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "application_id", nullable = false)
     private Application application;
 
@@ -38,6 +35,11 @@ public class ApplicationWorkflowHistorique {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "new_stage_id", nullable = false)
     private WorkflowStage newStage;
+
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "statut")
+    private ApplicationStatut statut;
 
     @Column(name = "changed_by")
     private Long changedBy;
