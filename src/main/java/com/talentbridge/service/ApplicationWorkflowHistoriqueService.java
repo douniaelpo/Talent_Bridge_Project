@@ -24,28 +24,45 @@ public class ApplicationWorkflowHistoriqueService {
     public ApplicationWorkflowHistorique enregistrerChangementEtape(Application application,
                                                                     WorkflowStage previousStage,
                                                                     WorkflowStage newStage,
-                                                                    Long changedBy,
-                                                                    String raison) {
+                                                                    Long changedBy,String raison) {
         return enregistrer(application, previousStage, newStage, changedBy, raison);
+
+
     }
+
+
+
+
+
+
 
 
     @Transactional
     public ApplicationWorkflowHistorique enregistrerDecision(Application application,
-                                                             Long decidedBy,
-                                                             String raison) {
-        return enregistrer(application, application.getCurrentStage(),
-                application.getCurrentStage(), decidedBy, raison);
+                                                             Long decidedBy,String raison) {
+
+
+        return enregistrer(application, application.getCurrentStage(),application.getCurrentStage(),
+                decidedBy, raison);
+
+
+
     }
 
+
+
+
+
+
+
+
     private ApplicationWorkflowHistorique enregistrer(Application application,
-                                                      WorkflowStage previousStage,
-                                                      WorkflowStage newStage,
-                                                      Long changedBy,
-                                                      String raison) {
+                                                      WorkflowStage previousStage,WorkflowStage newStage,
+                                                      Long changedBy,String raison) {
         if (raison == null || raison.isBlank()) {
             throw new ParameterNotFound("La raison est obligatoire");
         }
+
         ApplicationWorkflowHistorique historique = new ApplicationWorkflowHistorique();
         historique.setOrganisationId(application.getOrganisationId());
         historique.setApplication(application);
@@ -55,8 +72,15 @@ public class ApplicationWorkflowHistoriqueService {
         historique.setChangedBy(changedBy);
         historique.setRaison(raison);
         historique.setChangedDate(LocalDateTime.now());
+
         return historiqueRepo.save(historique);
+
+
     }
+
+
+
+
 
     public List<ApplicationWorkflowHistorique> getHistoriqueByApplicationId(Long applicationId, Long organisationId) {
         return historiqueRepo.findByApplication_IdAndOrganisationId(applicationId, organisationId);

@@ -9,7 +9,7 @@ import com.talentbridge.enums.InterviewStatut;
 import com.talentbridge.enums.WorkflowStageType;
 import com.talentbridge.exception.ObjectNotFound;
 import com.talentbridge.exception.ParameterNotFound;
-import com.talentbridge.exception.TransitionNotAllowed;
+import com.talentbridge.exception.AcionNotAllowed;
 import com.talentbridge.repository.ApplicationRepository;
 import com.talentbridge.repository.AvailabilityRepository;
 import com.talentbridge.repository.InterviewRepository;
@@ -30,6 +30,10 @@ public class InterviewService {
     private final ApplicationRepository appRepo;
     private final WorkflowStageRepository stageRepo;
 
+
+
+
+
     @Transactional
     public Interview programmerInterview(Interview interview) {
         verifierHoraires(interview);
@@ -49,15 +53,19 @@ public class InterviewService {
         return interviewRepo.save(interview);
     }
 
+
+
+
     @Transactional
     public Interview modifierInterview(Long interviewId, Long organisationId, Interview nouvellesInformations) {
         Interview interview = getInterviewById(interviewId, organisationId);
 
         if (interview.getStatut() != InterviewStatut.SCHEDULED) {
-            throw new TransitionNotAllowed("Seuls les entretiens programmés peuvent être modifiés");
+            throw new AcionNotAllowed("Seuls les entretiens programmés peuvent être modifiés");
         }
-        verifierHoraires(nouvellesInformations);
 
+
+        verifierHoraires(nouvellesInformations);
 
         nouvellesInformations.setOrganisationId(organisationId);
         Application application = interview.getApplication();
@@ -75,8 +83,13 @@ public class InterviewService {
         interview.setHoraireFin(nouvellesInformations.getHoraireFin());
         interview.setLocalisation(nouvellesInformations.getLocalisation());
         interview.setNotes(nouvellesInformations.getNotes());
+
         return interviewRepo.save(interview);
     }
+
+
+
+
 
 
 
@@ -87,10 +100,14 @@ public class InterviewService {
 
 
 
+
+
     @Transactional
     public Interview terminerInterview(Long interviewId, Long organisationId) {
         return changerStatut(interviewId, organisationId, InterviewStatut.COMPLETED);
     }
+
+
 
 
 
@@ -99,9 +116,14 @@ public class InterviewService {
                 .orElseThrow(() -> new ObjectNotFound("Entretien introuvable"));
     }
 
+
+
+
     public List<Interview> getInterviewsByApplicationId(Long applicationId, Long organisationId) {
         return interviewRepo.findByOrganisationIdAndApplication_Id(organisationId, applicationId);
     }
+
+
 
     public List<Interview> getAllInterviews(Long organisationId) {
         return interviewRepo.findByOrganisationId(organisationId);
@@ -109,14 +131,18 @@ public class InterviewService {
 
 
 
+
+
     private Interview changerStatut(Long interviewId, Long organisationId, InterviewStatut nouveauStatut) {
         Interview interview = getInterviewById(interviewId, organisationId);
         if (interview.getStatut() != InterviewStatut.SCHEDULED) {
-            throw new TransitionNotAllowed("Seuls les entretiens programmés peuvent être annulés ou terminés");
+            throw new AcionNotAllowed("Seuls les entretiens programmés peuvent être annulés ou terminés");
         }
         interview.setStatut(nouveauStatut);
         return interviewRepo.save(interview);
     }
+
+
 
 
 
@@ -135,6 +161,9 @@ public class InterviewService {
 
 
 
+
+
+
     private WorkflowStage getStage(Interview interview) {
         if (interview.getWorkflowStage() == null || interview.getWorkflowStage().getId() == null) {
             throw new ParameterNotFound("L'étape du workflow est obligatoire");
@@ -144,17 +173,25 @@ public class InterviewService {
     }
 
 
+
+
+
+
     private void verifierCandidatureEtEtape(Application application, WorkflowStage stage) {
         if (application.getStatut() != ApplicationStatut.EN_ATTENTE) {
-            throw new TransitionNotAllowed("Cette candidature est déjà clôturée");
+            throw new AcionNotAllowed("Cette candidature est déjà clôturée");
         }
         if (stage.getStageType() != WorkflowStageType.ENTRETIEN) {
-            throw new TransitionNotAllowed("L'entretien doit être associé à une étape de type ENTRETIEN");
+            throw new AcionNotAllowed("L'entretien doit être associé à une étape de type ENTRETIEN");
         }
         if (!application.getCurrentStage().getId().equals(stage.getId())) {
-            throw new TransitionNotAllowed("L'entretien doit être associé à l'étape actuelle de la candidature");
+            throw new AcionNotAllowed("L'entretien doit être associé à l'étape actuelle de la candidature");
         }
     }
+
+
+
+
 
     private void verifierDisponibiliteEtConflits(Application application, Interview interview, Long interviewId) {
         Long organisationId = interview.getOrganisationId();
@@ -162,28 +199,29 @@ public class InterviewService {
         Long candidatId = application.getCandidatId();
 
 
-
         availabilityRepo.verrouillerDisponibilites(organisationId, evaluateurId, AvailabilityOwnerType.EVALUATEUR);
         availabilityRepo.verrouillerDisponibilites(organisationId, candidatId, AvailabilityOwnerType.CANDIDAT);
-
 
         LocalDateTime debut = LocalDateTime.of(interview.getScheduledStart(), interview.getHoraireInterview());
         LocalDateTime fin = LocalDateTime.of(interview.getScheduledStart(), interview.getHoraireFin());
         if (!availabilityRepo.estDisponible(organisationId, candidatId, AvailabilityOwnerType.CANDIDAT, debut, fin)) {
-            throw new TransitionNotAllowed("Le candidat n'est pas disponible pour cette période");
+            throw new AcionNotAllowed("Le candidat n'est pas disponible pour cette période");
         }
         if (!availabilityRepo.estDisponible(organisationId, evaluateurId, AvailabilityOwnerType.EVALUATEUR, debut, fin)) {
-            throw new TransitionNotAllowed("L'évaluateur n'est pas disponible pour cette période");
+            throw new AcionNotAllowed("L'évaluateur n'est pas disponible pour cette période");
         }
 
 
         if (interviewRepo.existeConflitEvaluateur(organisationId, evaluateurId, interview.getScheduledStart(),
                 InterviewStatut.SCHEDULED, interview.getHoraireInterview(), interview.getHoraireFin(), interviewId)) {
-            throw new TransitionNotAllowed("L'évaluateur possède déjà un entretien à cette période");
+            throw new AcionNotAllowed("L'évaluateur possède déjà un entretien à cette période");
         }
+
         if (interviewRepo.existeConflitCandidat(organisationId, candidatId, interview.getScheduledStart(),
                 InterviewStatut.SCHEDULED, interview.getHoraireInterview(), interview.getHoraireFin(), interviewId)) {
-            throw new TransitionNotAllowed("Le candidat possède déjà un entretien à cette période");
+            throw new AcionNotAllowed("Le candidat possède déjà un entretien à cette période");
+
+
         }
     }
 }

@@ -7,7 +7,7 @@ import com.talentbridge.enums.ApplicationStatut;
 import com.talentbridge.enums.WorkflowStageType;
 import com.talentbridge.exception.ObjectNotFound;
 import com.talentbridge.exception.ParameterNotFound;
-import com.talentbridge.exception.TransitionNotAllowed;
+import com.talentbridge.exception.AcionNotAllowed;
 import com.talentbridge.repository.ApplicationRepository;
 import com.talentbridge.repository.EvaluationRepository;
 import com.talentbridge.repository.WorkflowStageRepository;
@@ -30,7 +30,6 @@ public class EvaluationService {
     public Evaluation enregistrerEvaluation(Evaluation evaluation) {
         verifierEvaluation(evaluation);
 
-        // Cherche la candidature DANS l'organisation : une autre organisation reçoit "introuvable"
         Application application = appRepo.findByIdAndOrganisationId(
                         evaluation.getApplication().getId(), evaluation.getOrganisationId())
                 .orElseThrow(() -> new ObjectNotFound("Candidature introuvable"));
@@ -44,7 +43,7 @@ public class EvaluationService {
         verifierCandidatureEtEtape(application, stage);
 
         if (evaluationRepo.existsByApplication_IdAndWorkflowStage_Id(application.getId(), stage.getId())) {
-            throw new TransitionNotAllowed("Une évaluation existe déjà pour cette étape");
+            throw new AcionNotAllowed("Une évaluation existe déjà pour cette étape");
         }
 
         evaluation.setApplication(application);
@@ -58,7 +57,6 @@ public class EvaluationService {
         Evaluation evaluation = getEvaluationById(evaluationId, organisationId);
         verifierEvaluation(nouvellesInformations);
 
-        // On ne peut modifier que tant que la candidature est encore à cette étape
         verifierCandidatureEtEtape(evaluation.getApplication(), evaluation.getWorkflowStage());
 
         evaluation.setScoreTechnique(nouvellesInformations.getScoreTechnique());
@@ -87,7 +85,6 @@ public class EvaluationService {
         return evaluationRepo.findByOrganisationId(organisationId);
     }
 
-    // ----------------- méthodes privées -----------------
 
     private void verifierEvaluation(Evaluation evaluation) {
         if (evaluation.getEvaluateurId() == null) {
@@ -106,13 +103,13 @@ public class EvaluationService {
 
     private void verifierCandidatureEtEtape(Application application, WorkflowStage stage) {
         if (application.getStatut() != ApplicationStatut.EN_ATTENTE) {
-            throw new TransitionNotAllowed("Cette candidature est déjà clôturée");
+            throw new AcionNotAllowed("Cette candidature est déjà clôturée");
         }
         if (stage.getStageType() != WorkflowStageType.EVALUATION_TECHNIQUE) {
-            throw new TransitionNotAllowed("L'évaluation doit être associée à une étape de type EVALUATION_TECHNIQUE");
+            throw new AcionNotAllowed("L'évaluation doit être associée à une étape de type EVALUATION_TECHNIQUE");
         }
         if (!application.getCurrentStage().getId().equals(stage.getId())) {
-            throw new TransitionNotAllowed("L'évaluation doit être associée à l'étape actuelle de la candidature");
+            throw new AcionNotAllowed("L'évaluation doit être associée à l'étape actuelle de la candidature");
         }
     }
 }

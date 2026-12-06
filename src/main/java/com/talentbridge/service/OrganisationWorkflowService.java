@@ -6,7 +6,7 @@ import com.talentbridge.entity.WorkflowStage;
 import com.talentbridge.enums.WorkflowStageType;
 import com.talentbridge.exception.ObjectNotFound;
 import com.talentbridge.exception.ParameterNotFound;
-import com.talentbridge.exception.TransitionNotAllowed;
+import com.talentbridge.exception.AcionNotAllowed;
 import com.talentbridge.repository.OrganisationWorkflowRepository;
 import com.talentbridge.repository.WorkflowStageRepository;
 import lombok.RequiredArgsConstructor;
@@ -31,10 +31,13 @@ public class OrganisationWorkflowService {
 
         List<OrganisationWorkflow> workflows = workflowRepo.findByOrganisationId(organisationId);
 
-        int version = workflows.stream()
-                .mapToInt(OrganisationWorkflow::getVersionNumber)
-                .max()
-                .orElse(0) + 1;
+        int max = 0;
+        for (OrganisationWorkflow w : workflows) {
+            if (w.getVersionNumber() > max) {
+                max = w.getVersionNumber();
+            }
+        }
+        int version = max + 1;
 
         OrganisationWorkflow workflow = new OrganisationWorkflow();
         workflow.setOrganisationId(organisationId);
@@ -82,7 +85,7 @@ public class OrganisationWorkflowService {
         OrganisationWorkflow workflow = getWorkflowById(workflowId, organisationId);
 
         if (workflow.isActive()) {
-            throw new TransitionNotAllowed("Impossible de modifier un workflow actif");
+            throw new AcionNotAllowed("Impossible de modifier un workflow actif");
         }
 
         if (nom == null || nom.isBlank() || stageType == null || ordre == null || ordre <= 0) {
@@ -91,8 +94,10 @@ public class OrganisationWorkflowService {
 
         List<WorkflowStage> stages = stageRepo.findByWorkflow_IdOrderByOrdreAsc(workflowId);
 
-        if (stages.stream().anyMatch(stage -> stage.getOrdre().equals(ordre))) {
-            throw new TransitionNotAllowed("Une étape existe déjà avec cet ordre");
+        for (WorkflowStage stage : stages) {
+            if (stage.getOrdre().equals(ordre)) {
+                throw new AcionNotAllowed("Une étape existe déjà avec cet ordre");
+            }
         }
 
         WorkflowStage stage = new WorkflowStage();
@@ -114,12 +119,13 @@ public class OrganisationWorkflowService {
         OrganisationWorkflow workflow = getWorkflowById(workflowId, organisationId);
 
         if (stageRepo.findByWorkflow_IdOrderByOrdreAsc(workflowId).isEmpty()) {
-            throw new TransitionNotAllowed("Impossible d'activer un workflow sans étapes");
+            throw new AcionNotAllowed("Impossible d'activer un workflow sans étapes");
         }
 
         List<OrganisationWorkflow> workflows = workflowRepo.findByOrganisationId(organisationId);
 
         for (OrganisationWorkflow autreWorkflow : workflows) {
+            //all other workflows get deactivated
             if (autreWorkflow.isActive() && !autreWorkflow.getId().equals(workflowId)) {
                 autreWorkflow.setActive(false);
                 workflowRepo.save(autreWorkflow);

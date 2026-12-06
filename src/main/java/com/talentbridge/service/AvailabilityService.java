@@ -5,7 +5,7 @@ import com.talentbridge.entity.Availability;
 import com.talentbridge.enums.AvailabilityOwnerType;
 import com.talentbridge.exception.ObjectNotFound;
 import com.talentbridge.exception.ParameterNotFound;
-import com.talentbridge.exception.TransitionNotAllowed;
+import com.talentbridge.exception.AcionNotAllowed;
 import com.talentbridge.repository.AvailabilityRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -36,22 +36,23 @@ public class AvailabilityService {
 
 
     @Transactional
-    public Availability modifierDisponibilite(Long availabilityId, Long organisationId, Availability nouvellesInformations) {
+    public Availability modifierDisponibilite(Long availabilityId, Long organisationId,
+                                              Availability nouvellesInformations) {
 
         if (availabilityId == null || availabilityId <= 0 || organisationId == null || organisationId <= 0 || nouvellesInformations == null) {
             throw new ParameterNotFound("Les informations de modification sont invalides");
         }
 
-        Availability availability = availabilityRepo.findByIdAndOrganisationId(availabilityId, organisationId)
-                .orElseThrow(() -> new ObjectNotFound("Disponibilité introuvable"));
+        Availability availability = availabilityRepo.findByIdAndOrganisationId(availabilityId,
+                        organisationId).orElseThrow(() -> new ObjectNotFound("Disponibilité introuvable"));
 
         verifierDisponibilite(nouvellesInformations);
 
         if (!organisationId.equals(nouvellesInformations.getOrganisationId()) ||
                 !availability.getOwnerId().equals(nouvellesInformations.getOwnerId()) ||
                 availability.getOwnerType() != nouvellesInformations.getOwnerType()) {
-            throw new TransitionNotAllowed("L'organisation et le propriétaire d'une disponibilité ne peuvent pas être modifiés");
-        }
+            throw new AcionNotAllowed("L'organisation et le propriétaire d'une disponibilité ne peuvent pas être modifiés");
+        }//the owner id and typw given shouldn't be different from what we're updating
 
         availability.setStartDateTime(nouvellesInformations.getStartDateTime());
         availability.setEndDateTime(nouvellesInformations.getEndDateTime());
@@ -66,11 +67,13 @@ public class AvailabilityService {
     @Transactional
     public void supprimerDisponibilite(Long availabilityId, Long organisationId) {
 
-        if (availabilityId == null || availabilityId <= 0 || organisationId == null || organisationId <= 0) {
+        if (availabilityId == null || availabilityId <= 0 || organisationId == null ||
+                organisationId <= 0) {
             throw new ParameterNotFound("Les informations sont invalides");
         }
 
-        Availability availability = availabilityRepo.findByIdAndOrganisationId(availabilityId, organisationId)
+        Availability availability = availabilityRepo.findByIdAndOrganisationId(availabilityId,
+                        organisationId)
                 .orElseThrow(() -> new ObjectNotFound("Disponibilité introuvable"));
 
         availabilityRepo.delete(availability);
@@ -94,7 +97,8 @@ public class AvailabilityService {
 
 
 
-    public List<Availability> getDisponibilitesByOwner(Long organisationId, Long ownerId, AvailabilityOwnerType ownerType) {
+    public List<Availability> getDisponibilitesByOwner(Long organisationId, Long ownerId,
+                                                       AvailabilityOwnerType ownerType) {
 
         if (organisationId == null || organisationId <= 0 || ownerId == null || ownerId <= 0 || ownerType == null) {
             throw new ParameterNotFound("Les informations du propriétaire sont invalides");

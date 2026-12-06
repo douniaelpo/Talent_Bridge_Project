@@ -7,7 +7,7 @@ import com.talentbridge.enums.DecisionType;
 import com.talentbridge.enums.WorkflowStageType;
 import com.talentbridge.exception.ObjectNotFound;
 import com.talentbridge.exception.ParameterNotFound;
-import com.talentbridge.exception.TransitionNotAllowed;
+import com.talentbridge.exception.AcionNotAllowed;
 import com.talentbridge.repository.ApplicationRepository;
 import com.talentbridge.repository.DecisionRepository;
 import lombok.RequiredArgsConstructor;
@@ -41,13 +41,13 @@ public class DecisionService {
 
         if (application.getStatut() != ApplicationStatut.EN_ATTENTE
                 || decisionRepo.existsByApplication_Id(applicationId)) {
-            throw new TransitionNotAllowed("Une décision a déjà été prise pour cette candidature");
+            throw new AcionNotAllowed("Une décision a déjà été prise pour cette candidature");
         }
 
         if (decisionType == DecisionType.ACCEPTED) {
 
              if (application.getCurrentStage().getStageType() != WorkflowStageType.DECISION_FINALE) {
-                throw new TransitionNotAllowed("L'acceptation est autorisée uniquement à l'étape de décision finale");
+                throw new AcionNotAllowed("L'acceptation est autorisée uniquement à l'étape de décision finale");
             }
             application.setStatut(ApplicationStatut.ACCEPTE);
         } else {
