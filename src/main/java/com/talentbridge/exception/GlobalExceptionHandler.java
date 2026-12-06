@@ -27,7 +27,7 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().body(exception.getMessage());                    // 400
     }
 
-    
+
 
     // Donnée manquante ou invalide
     @ExceptionHandler(ParameterNotFound.class)
@@ -43,7 +43,7 @@ public class GlobalExceptionHandler {
 
     // Action interdite dans l'état actuel (transition invalide, créneau déjà pris...)
     @ExceptionHandler(ActionNotAllowed.class)
-    public ResponseEntity<String> handleTransitionNotAllowed(ActionNotAllowed exception) {
+    public ResponseEntity<String> handleActionNotAllowed(ActionNotAllowed exception) {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(exception.getMessage());    // 409
     }
 }
