@@ -79,7 +79,7 @@ public class OrganisationWorkflowService {
 
 
     @Transactional
-    public WorkflowStage ajouterEtape(Long workflowId, Long organisationId, String nom,
+    public WorkflowStage ajouterEtape( Long organisationId ,Long workflowId, String nom,
                                       WorkflowStageType stageType, Integer ordre) {
 
         OrganisationWorkflow workflow = getWorkflowById(workflowId, organisationId);
@@ -114,7 +114,7 @@ public class OrganisationWorkflowService {
 
 
     @Transactional
-    public OrganisationWorkflow activerWorkflow(Long workflowId, Long organisationId) {
+    public OrganisationWorkflow activerWorkflow( Long organisationId, Long workflowId) {
 
         OrganisationWorkflow workflow = getWorkflowById(workflowId, organisationId);
 
