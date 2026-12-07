@@ -1,6 +1,7 @@
 package com.talentbridge.entity;
 
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.talentbridge.enums.ProficiencyLevel;
 import jakarta.persistence.*;
 import lombok.*;
@@ -29,10 +30,12 @@ public class RequiredCompetency {
             name = "OFFER_VERSION_ID",
             nullable = false
     )
+    @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
     private JobOfferVersion offerVersion;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "SKILL_ID", nullable = false)
+    @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
     private Skill skill;
 
     @Enumerated(EnumType.STRING)

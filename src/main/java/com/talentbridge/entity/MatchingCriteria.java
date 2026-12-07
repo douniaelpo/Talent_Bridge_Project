@@ -9,24 +9,18 @@ import lombok.*;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-
 public class MatchingCriteria {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private long id;
+    private Long id;
 
-    @Column(name="organisation_id", nullable = false)
-    private long organizationId;
+    @Column(name = "organisation_id", nullable = false)
+    private Long organizationId;
 
-    @Column(nullable = false ) // doesnt need a name bc it matches
+    @Column(nullable = false)
     private String name;
 
-    private Integer currentVersion = 1;
-
-
-
-
-
-
+    private Integer currentVersionNumber = 1;
 
 }

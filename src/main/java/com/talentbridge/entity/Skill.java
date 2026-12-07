@@ -1,5 +1,6 @@
 package com.talentbridge.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.talentbridge.enums.SkillType;
 import jakarta.persistence.*;
 import lombok.*;
@@ -26,8 +27,10 @@ public class Skill {
     @Column(nullable = false)
     private SkillType type;
 
+    // JsonIgnoreProperties : a LAZY relation is a Hibernate proxy, Jackson cannot serialize its internal fields
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "CATEGORY_ID", nullable = false)
+    @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
     private SkillCategory category;
 
 }

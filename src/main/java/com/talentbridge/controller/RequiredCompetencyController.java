@@ -7,8 +7,11 @@ import com.talentbridge.service.RequiredCompetencyService;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
-@RequestMapping("/api/v1/offer-versions")
+@RequestMapping("/talentbridge/offerVersions")
+@CrossOrigin(origins = "http://localhost:3000")
 public class RequiredCompetencyController {
     private final RequiredCompetencyService service;
     public RequiredCompetencyController(RequiredCompetencyService service){
@@ -24,9 +27,10 @@ public class RequiredCompetencyController {
           return service.addCompetency(versionId , request);
     }
 
-
+    @GetMapping("/{versionId}/competencies")
+    public List<RequiredCompetency> getCompetencies(
+            @PathVariable Long versionId) {
+        return service.getCompetencies(versionId);
     }
 
-
-
-
+}

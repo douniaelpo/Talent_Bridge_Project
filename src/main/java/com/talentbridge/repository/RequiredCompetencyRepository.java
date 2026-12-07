@@ -11,4 +11,6 @@ public interface RequiredCompetencyRepository
 
     List<RequiredCompetency> findByOfferVersionId(Long versionId);
 
+    boolean existsByOfferVersionIdAndSkillId(Long versionId, Long skillId);
+
 }

@@ -7,6 +7,7 @@ import com.talentbridge.entity.JobOfferVersion;
 import com.talentbridge.enums.OfferStatus;
 import com.talentbridge.repository.JobOfferRepository;
 import com.talentbridge.repository.JobOfferVersionRepository;
+import com.talentbridge.exception.ResourceNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -67,7 +68,7 @@ public class JobOfferService {
 
         return offerRepository.findById(id)
                 .orElseThrow(() ->
-                        new RuntimeException("Offer not found")
+                        new ResourceNotFoundException("Offer not found")
                 );
     }
 

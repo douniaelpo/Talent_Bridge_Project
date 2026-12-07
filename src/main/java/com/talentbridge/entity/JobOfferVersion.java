@@ -1,6 +1,7 @@
 package com.talentbridge.entity;
 
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.talentbridge.enums.ContractType;
 import jakarta.persistence.*;
 import lombok.*;
@@ -28,6 +29,7 @@ public class JobOfferVersion {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "OFFER_ID", nullable = false)
+    @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
     private JobOffer offer;
 
     @Column(name = "VERSION_NUMBER", nullable = false)

@@ -3,6 +3,7 @@ package com.talentbridge.service;
 
 import com.talentbridge.entity.SkillCategory;
 import com.talentbridge.repository.SkillCategoryRepository;
+import com.talentbridge.exception.ResourceNotFoundException;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -35,7 +36,7 @@ public class SkillCategoryService {
 
         return repository.findById(id)
                 .orElseThrow(() ->
-                    new RuntimeException("Category not found")
+                    new ResourceNotFoundException("Category not found")
                 );
     }
 

@@ -1,5 +1,6 @@
 package com.talentbridge.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -27,16 +28,17 @@ public class MatchingCriteriaVersion {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY)     // dont load the related objects from the db until the code uses it , there is also eager : load immediately with the parent every time
+    // many matching criteria version --> one matching criteria
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "CRITERIA_ID", nullable = false)
+    @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
     private MatchingCriteria criteria;
 
-    // many matching criteria version --> one matching criteria
-    @Column(name = "VERSION_NUMBER", nullable=false)
+    @Column(name = "VERSION_NUMBER", nullable = false)
     private Integer versionNumber;
 
-    @Column(nullable=false)
-    private Double mendatorySkilMultiplier = 1.0;
+    @Column(nullable = false)
+    private Double mandatorySkillMultiplier = 1.0;
 
     @Column(nullable = false)
     private Double optionalSkillMultiplier = 1.0;
