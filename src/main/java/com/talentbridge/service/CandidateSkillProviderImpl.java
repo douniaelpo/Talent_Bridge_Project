@@ -1,3 +1,4 @@
+/*
 package com.talentbridge.service;
 
 import com.talentbridge.dto.CandidateSkillData;
@@ -14,6 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 // The only class of my module that touches member 1's code (CandidateCompetencesService / CandidateProfile)
+
 @Service
 public class CandidateSkillProviderImpl implements CandidateSkillProvider {
 
@@ -58,3 +60,6 @@ public class CandidateSkillProviderImpl implements CandidateSkillProvider {
         }
     }
 }
+
+
+ */
