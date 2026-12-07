@@ -1,0 +1,290 @@
+package com.talentbridge.service;
+
+import com.talentbridge.dto.CandidateSkillData;
+import com.talentbridge.dto.MatchingCriteriaRequest;
+import com.talentbridge.dto.MatchingResultResponse;
+import com.talentbridge.entity.*;
+import com.talentbridge.exception.BusinessRuleException;
+import com.talentbridge.exception.ResourceNotFoundException;
+import com.talentbridge.repository.*;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.util.*;
+
+@Service
+public class MatchingService {
+
+    private final MatchingCriteriaRepository criteriaRepository;
+    private final MatchingCriteriaVersionRepository criteriaVersionRepository;
+    private final MatchingResultRepository resultRepository;
+    private final JobOfferVersionRepository offerVersionRepository;
+    private final RequiredCompetencyRepository competencyRepository;
+    private final CandidateSkillProvider candidateSkillProvider;
+
+    public MatchingService(
+            MatchingCriteriaRepository criteriaRepository,
+            MatchingCriteriaVersionRepository criteriaVersionRepository,
+            MatchingResultRepository resultRepository,
+            JobOfferVersionRepository offerVersionRepository,
+            RequiredCompetencyRepository competencyRepository,
+            CandidateSkillProvider candidateSkillProvider) {
+
+        this.criteriaRepository = criteriaRepository;
+        this.criteriaVersionRepository = criteriaVersionRepository;
+        this.resultRepository = resultRepository;
+        this.offerVersionRepository = offerVersionRepository;
+        this.competencyRepository = competencyRepository;
+        this.candidateSkillProvider = candidateSkillProvider;
+    }
+
+    // ---------------- matching criteria (configurable + versioned) ----------------
+
+    @Transactional
+    public MatchingCriteriaVersion createCriteria(
+            MatchingCriteriaRequest request,
+            Long organizationId) {
+
+        if (request.getName() == null || request.getName().isBlank()) {
+            throw new BusinessRuleException("Criteria name is required");
+        }
+
+        MatchingCriteria criteria = new MatchingCriteria();
+
+        criteria.setOrganizationId(organizationId);
+        criteria.setName(request.getName());
+        criteria.setCurrentVersionNumber(1);
+
+        criteria = criteriaRepository.save(criteria);
+
+        return saveVersion(criteria, 1, request);
+    }
+
+    @Transactional
+    public MatchingCriteriaVersion createNewCriteriaVersion(
+            Long criteriaId,
+            MatchingCriteriaRequest request) {
+
+        MatchingCriteria criteria = criteriaRepository.findById(criteriaId)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Matching criteria not found")
+                );
+
+        int newVersionNumber = criteria.getCurrentVersionNumber() + 1;
+
+        MatchingCriteriaVersion version =
+                saveVersion(criteria, newVersionNumber, request);
+
+        criteria.setCurrentVersionNumber(newVersionNumber);
+
+        criteriaRepository.save(criteria);
+
+        return version;
+    }
+
+    public List<MatchingCriteriaVersion> getCriteriaVersions(Long criteriaId) {
+
+        if (!criteriaRepository.existsById(criteriaId)) {
+            throw new ResourceNotFoundException("Matching criteria not found");
+        }
+
+        return criteriaVersionRepository
+                .findByCriteriaIdOrderByVersionNumberDesc(criteriaId);
+    }
+
+    private MatchingCriteriaVersion saveVersion(
+            MatchingCriteria criteria,
+            int versionNumber,
+            MatchingCriteriaRequest request) {
+
+        MatchingCriteriaVersion version = new MatchingCriteriaVersion();
+
+        version.setCriteria(criteria);
+        version.setVersionNumber(versionNumber);
+        version.setMandatorySkillMultiplier(request.getMandatorySkillMultiplier());
+        version.setOptionalSkillMultiplier(request.getOptionalSkillMultiplier());
+
+        return criteriaVersionRepository.save(version);
+    }
+
+    // ---------------- score calculation ----------------
+
+    // earned points = weight x min(1, candidate level / required level)
+    public double calculateSkillScore(
+            double weight,
+            int candidateLevel,
+            int requiredLevel) {
+
+        if (requiredLevel <= 0) {
+            throw new IllegalArgumentException(
+                    "Required level must be positive"
+            );
+        }
+
+        double ratio = Math.min(
+                1.0,
+                (double) candidateLevel / requiredLevel
+        );
+
+        return weight * ratio;
+    }
+
+    @Transactional
+    public MatchingResultResponse calculate(
+            Long candidateId,
+            Long offerVersionId,
+            Long criteriaVersionId) {
+
+        JobOfferVersion offerVersion = offerVersionRepository.findById(offerVersionId)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Offer version not found")
+                );
+
+        MatchingCriteriaVersion criteriaVersion = criteriaVersionRepository.findById(criteriaVersionId)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Criteria version not found")
+                );
+
+        List<RequiredCompetency> required =
+                competencyRepository.findByOfferVersionId(offerVersionId);
+
+        if (required.isEmpty()) {
+            throw new BusinessRuleException(
+                    "This offer version has no required competencies"
+            );
+        }
+
+        // candidate skills by skill id (if the same skill appears twice, the best level is kept)
+        Map<Long, CandidateSkillData> candidateSkills = new TreeMap<>();
+
+        for (CandidateSkillData data : candidateSkillProvider.getCandidateSkills(candidateId)) {
+            candidateSkills.merge(
+                    data.getSkillId(),
+                    data,
+                    (a, b) -> a.getLevel().ordinal() >= b.getLevel().ordinal() ? a : b
+            );
+        }
+
+        double earnedTotal = 0;
+        double maxTotal = 0;
+        boolean missingMandatory = false;
+        List<String> breakdown = new ArrayList<>();
+
+        for (RequiredCompetency rc : required) {
+
+            double multiplier = rc.isMandatory()
+                    ? criteriaVersion.getMandatorySkillMultiplier()
+                    : criteriaVersion.getOptionalSkillMultiplier();
+
+            double weight = rc.getWeight() * multiplier;
+
+            CandidateSkillData candidateSkill = candidateSkills.get(rc.getSkill().getId());
+
+            double earned = 0;
+            String candidateLevel = "MISSING";
+
+            if (candidateSkill == null) {
+                if (rc.isMandatory()) {
+                    missingMandatory = true;
+                }
+            } else {
+                // BEGINNER = 1 ... EXPERT = 4
+                earned = calculateSkillScore(
+                        weight,
+                        candidateSkill.getLevel().ordinal() + 1,
+                        rc.getExpectedLevel().ordinal() + 1
+                );
+                candidateLevel = candidateSkill.getLevel().name();
+            }
+
+            earnedTotal += earned;
+            maxTotal += weight;
+
+            breakdown.add(String.format(
+                    Locale.ROOT,
+                    "%s | %s | required %s | candidate %s | %.2f/%.2f",
+                    rc.getSkill().getName(),
+                    rc.isMandatory() ? "MANDATORY" : "OPTIONAL",
+                    rc.getExpectedLevel().name(),
+                    candidateLevel,
+                    earned,
+                    weight
+            ));
+        }
+
+        // score on 100 so that it does not depend on the sum of the weights
+        double totalScore = maxTotal > 0
+                ? Math.round(earnedTotal / maxTotal * 10000.0) / 100.0
+                : 0.0;
+
+        MatchingResult result = new MatchingResult();
+
+        result.setOrganizationId(offerVersion.getOffer().getOrganizationId());
+        result.setCandidateId(candidateId);
+        result.setOfferVersion(offerVersion);
+        result.setCriteriaVersion(criteriaVersion);
+        result.setTotalScore(totalScore);
+        result.setMissingMandatorySkills(missingMandatory);
+        result.setCandidateSnapshot(buildSnapshot(candidateSkills));
+        result.setBreakdown(String.join("\n", breakdown));
+        result.setCalculatedAt(LocalDateTime.now());
+
+        return toResponse(resultRepository.save(result));
+    }
+
+    private String buildSnapshot(Map<Long, CandidateSkillData> candidateSkills) {
+
+        List<String> parts = new ArrayList<>();
+
+        for (CandidateSkillData data : candidateSkills.values()) {
+            parts.add("skillId=" + data.getSkillId()
+                    + ",level=" + data.getLevel()
+                    + ",years=" + data.getExperienceYears());
+        }
+
+        return String.join(";", parts);
+    }
+
+    // ---------------- results ----------------
+
+    // sorted by best score : used to compare the candidates of one offer version
+    @Transactional(readOnly = true)
+    public List<MatchingResultResponse> getResultsByOfferVersion(Long offerVersionId) {
+
+        return resultRepository
+                .findByOfferVersionIdOrderByTotalScoreDesc(offerVersionId)
+                .stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<MatchingResultResponse> getResultsByCandidate(Long candidateId) {
+
+        return resultRepository
+                .findByCandidateId(candidateId)
+                .stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
+    private MatchingResultResponse toResponse(MatchingResult result) {
+
+        List<String> lines = result.getBreakdown() == null
+                ? List.of()
+                : Arrays.asList(result.getBreakdown().split("\n"));
+
+        return new MatchingResultResponse(
+                result.getId(),
+                result.getCandidateId(),
+                result.getOfferVersion().getId(),
+                result.getCriteriaVersion().getId(),
+                result.getTotalScore(),
+                result.getMissingMandatorySkills(),
+                lines,
+                result.getCandidateSnapshot(),
+                result.getCalculatedAt()
+        );
+    }
+}
