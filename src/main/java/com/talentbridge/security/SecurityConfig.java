@@ -1,3 +1,4 @@
+
 package com.talentbridge.security;
 
 import org.springframework.context.annotation.Bean;
@@ -13,15 +14,24 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+
         http
-            .csrf(csrf -> csrf.disable())
-            .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-            .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/api/auth/**").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/public/**").permitAll()
-                .anyRequest().authenticated()
-            )
-            .httpBasic(Customizer.withDefaults());
+                .csrf(csrf -> csrf.disable())
+
+                .sessionManagement(session ->
+                        session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
+                )
+
+                .authorizeHttpRequests(auth -> auth
+
+                        .requestMatchers("/talentbridge/auth/**").permitAll()
+
+                        .requestMatchers(HttpMethod.GET, "/talentbridge/public/**").permitAll()
+
+                        .anyRequest().authenticated()
+                )
+
+                .httpBasic(Customizer.withDefaults());
 
         return http.build();
     }

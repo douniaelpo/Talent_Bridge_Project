@@ -7,7 +7,7 @@ import com.talentbridge.entity.Education;
 import com.talentbridge.service.EducationService;
 
 @RestController
-@RequestMapping("/api/educations")
+@RequestMapping("/talentbridge/educations")
 public class EducationController {
     private final EducationService service;
 

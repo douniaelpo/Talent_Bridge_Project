@@ -7,7 +7,7 @@ import com.talentbridge.entity.CvDocument;
 import com.talentbridge.service.DocumentCVService;
 
 @RestController
-@RequestMapping("/api/cv-documents")
+@RequestMapping("/talentbridge/cv-documents")
 public class CvDocumentController {
     private final DocumentCVService service;
 

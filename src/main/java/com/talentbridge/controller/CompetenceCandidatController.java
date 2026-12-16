@@ -7,7 +7,7 @@ import com.talentbridge.entity.CandidateCompetences;
 import com.talentbridge.service.CompetenceCandidatService;
 
 @RestController
-@RequestMapping("/api/candidate-skills")
+@RequestMapping("/talentbridge/candidate-skills")
 public class CompetenceCandidatController {
     private final CompetenceCandidatService service;
 

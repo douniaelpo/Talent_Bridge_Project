@@ -10,7 +10,7 @@ import com.talentbridge.dto.InscriptionDTO;
 import com.talentbridge.service.AuthService;
 
 @RestController
-@RequestMapping("/api/auth")
+@RequestMapping("/talentbridge/auth")
 public class AuthController {
     private final AuthService authService;
 

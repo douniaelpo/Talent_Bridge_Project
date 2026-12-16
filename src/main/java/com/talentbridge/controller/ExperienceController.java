@@ -7,7 +7,7 @@ import com.talentbridge.entity.Experience;
 import com.talentbridge.service.ExperienceService;
 
 @RestController
-@RequestMapping("/api/experiences")
+@RequestMapping("/talentbridge/experiences")
 public class ExperienceController {
     private final ExperienceService service;
 

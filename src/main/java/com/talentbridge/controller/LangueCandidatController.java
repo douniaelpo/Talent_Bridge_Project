@@ -7,7 +7,7 @@ import com.talentbridge.entity.CandidateLanguage;
 import com.talentbridge.service.LangueCandidatService;
 
 @RestController
-@RequestMapping("/api/candidate-languages")
+@RequestMapping("/talentbridge/candidate-languages")
 public class LangueCandidatController {
     private final LangueCandidatService service;
 
