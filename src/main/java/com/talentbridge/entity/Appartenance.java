@@ -5,7 +5,7 @@ import lombok.*;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "Appartenanace", uniqueConstraints = @UniqueConstraint(columnNames = { "user_id", "organization_id" }))
+@Table(name = "Appartenance", uniqueConstraints = @UniqueConstraint(columnNames = { "user_id", "organization_id" }))
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
