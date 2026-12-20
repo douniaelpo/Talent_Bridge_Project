@@ -46,4 +46,8 @@ public class GlobalExceptionHandler {
     public ResponseEntity<String> handleActionNotAllowed(ActionNotAllowed exception) {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(exception.getMessage());    // 409
     }
+    @ExceptionHandler(EmailAlreadyExistsException.class)
+    public ResponseEntity<String> handleEmailExists(EmailAlreadyExistsException exception) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(exception.getMessage());
+    }
 }
