@@ -8,8 +8,7 @@ import lombok.*;
 
 @Entity
 @Table(name = "CV_DOCUMENT")
-@Getter
-@Setter
+@Data
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
