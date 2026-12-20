@@ -1,3 +1,36 @@
+package com.talentbridge.service;
+
+import com.talentbridge.dto.CandidateSkillData;
+import com.talentbridge.enums.ProficiencyLevel;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+/*
+ * TEMPORARY STUB for Postman testing.
+ * Member 1's real implementation (CandidateCompetencesService / CandidateProfile) does not exist yet,
+ * so MatchingService had no CandidateSkillProvider bean and the app could not start.
+ * This stub returns the same fake skills for ANY candidateId.
+ * Skill ids refer to the DataSeeder catalogue (1 = Java, 2 = Python, 3 = JavaScript, 4 = SQL, 5 = Spring Boot ...).
+ * When member 1 is done: delete this stub and restore the commented implementation below.
+ */
+@Service
+public class CandidateSkillProviderImpl implements CandidateSkillProvider {
+
+    @Override
+    public List<CandidateSkillData> getCandidateSkills(Long candidateId) {
+        return List.of(
+                new CandidateSkillData(1L, ProficiencyLevel.ADVANCED, 4),
+                new CandidateSkillData(2L, ProficiencyLevel.INTERMEDIATE, 2),
+                new CandidateSkillData(4L, ProficiencyLevel.BEGINNER, 1),
+                new CandidateSkillData(5L, ProficiencyLevel.INTERMEDIATE, 2)
+        );
+    }
+}
+
+// =====================================================================================
+// ORIGINAL IMPLEMENTATION (member 1 dependent) - kept commented until member 1 delivers
+// =====================================================================================
 /*
 package com.talentbridge.service;
 
@@ -60,6 +93,4 @@ public class CandidateSkillProviderImpl implements CandidateSkillProvider {
         }
     }
 }
-
-
- */
+*/
