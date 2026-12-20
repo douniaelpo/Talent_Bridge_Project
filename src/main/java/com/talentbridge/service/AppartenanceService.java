@@ -1,6 +1,8 @@
 package com.talentbridge.service;
 
 import java.util.List;
+
+import com.talentbridge.exception.ResourceNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.talentbridge.entity.Appartenance;
@@ -27,5 +29,14 @@ public class AppartenanceService {
 
     public Appartenance save(Appartenance appartenance) {
         return repository.save(appartenance);
+    }
+    public void delete(Long id) {
+        if (!repository.existsById(id)) {
+            throw new ResourceNotFoundException(
+                    "Appartenance introuvable : " + id
+            );
+        }
+
+        repository.deleteById(id);
     }
 }

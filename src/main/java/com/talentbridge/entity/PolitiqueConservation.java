@@ -15,13 +15,13 @@ public class PolitiqueConservation {
 
     @Id
     @GeneratedValue(
-        strategy = GenerationType.SEQUENCE,
-        generator = "retention_policy_seq"
+            strategy = GenerationType.SEQUENCE,
+            generator = "retention_policy_seq"
     )
     @SequenceGenerator(
-        name = "retention_policy_seq",
-        sequenceName = "RETENTION_POLICY_SEQ",
-        allocationSize = 1
+            name = "retention_policy_seq",
+            sequenceName = "RETENTION_POLICY_SEQ",
+            allocationSize = 1
     )
     private Long id;
 
@@ -42,4 +42,7 @@ public class PolitiqueConservation {
     @Builder.Default
     @Column(name = "Date_creation", nullable = false)
     private LocalDateTime dateCreation = LocalDateTime.now();
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "organization_id", nullable = false)
+    private Organisation organisation;
 }
