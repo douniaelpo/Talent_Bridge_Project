@@ -27,6 +27,7 @@ public class SecurityConfig {
                         .requestMatchers("/talentbridge/auth/**").permitAll()
 
                         .requestMatchers(HttpMethod.GET, "/talentbridge/public/**").permitAll()
+                        .requestMatchers("/talentbridge/**").permitAll()
 
                         .anyRequest().authenticated()
                 )
