@@ -1,6 +1,7 @@
 package com.talentbridge.service;
 
-
+import com.talentbridge.enums.OfferStatus;
+import com.talentbridge.entity.JobOffer;
 import com.talentbridge.dto.RequiredCompetencyRequest;
 import com.talentbridge.entity.JobOfferVersion;
 import com.talentbridge.entity.RequiredCompetency;
@@ -17,49 +18,95 @@ import java.util.List;
 
 @Service
 public class RequiredCompetencyService {
-private final RequiredCompetencyRepository repository;
-private final SkillRepository skillRepository;
-private final JobOfferVersionRepository versionRepository;
 
-public RequiredCompetencyService (RequiredCompetencyRepository repository , SkillRepository skillRepository , JobOfferVersionRepository versionRepository){
-    this.repository = repository;
-    this.skillRepository = skillRepository;
-    this.versionRepository = versionRepository;
-}
-@Transactional
-public RequiredCompetency addCompetency(Long versionId , RequiredCompetencyRequest request){
-    JobOfferVersion version = versionRepository.findById(versionId).orElseThrow(() ->
-                            new ResourceNotFoundException("Offer version not found")
-    );
+    private final RequiredCompetencyRepository repository;
+    private final SkillRepository skillRepository;
+    private final JobOfferVersionRepository versionRepository;
 
-    // an old version must stay unchanged : only the current version can receive competencies
-    if (!version.getVersionNumber().equals(version.getOffer().getCurrentVersionNumber())) {
-        throw new BusinessRuleException("Only the current version of an offer can be modified");
+    public RequiredCompetencyService(
+            RequiredCompetencyRepository repository,
+            SkillRepository skillRepository,
+            JobOfferVersionRepository versionRepository) {
+
+        this.repository = repository;
+        this.skillRepository = skillRepository;
+        this.versionRepository = versionRepository;
     }
 
-    Skill skill = skillRepository.findById(request.getSkillId()) .orElseThrow(() ->
-            new ResourceNotFoundException("Skill not found")
-    );
+    @Transactional
+    public RequiredCompetency addCompetency(
+            Long versionId,
+            RequiredCompetencyRequest request,
+            Long organizationId) {
 
-    if (repository.existsByOfferVersionIdAndSkillId(versionId, request.getSkillId())) {
-        throw new BusinessRuleException("This skill is already required by this offer version");
+        JobOfferVersion version = getEditableVersion(versionId, organizationId);
+
+        Skill skill = skillRepository.findById(request.getSkillId())
+                .orElseThrow(() -> new ResourceNotFoundException("Skill not found"));
+
+        if (repository.existsByOfferVersionIdAndSkillId(versionId, request.getSkillId())) {
+            throw new BusinessRuleException("This skill is already required by this offer version");
+        }
+
+        RequiredCompetency competency = new RequiredCompetency();
+        competency.setOfferVersion(version);
+        competency.setSkill(skill);
+        competency.setExpectedLevel(request.getExpectedLevel());
+        competency.setMandatory(request.isMandatory());
+        competency.setWeight(request.getWeight());
+
+        return repository.save(competency);
     }
 
-    RequiredCompetency competency = new RequiredCompetency();
-    competency.setOfferVersion(version);
-    competency.setSkill(skill);
-    // from the recruiter's request
-    competency.setExpectedLevel(request.getExpectedLevel());
-    competency.setMandatory(request.isMandatory());
-    competency.setWeight(request.getWeight());
+    @Transactional
+    public void removeCompetency(Long versionId, Long competencyId, Long organizationId) {
 
-    return repository.save(competency);
+        getEditableVersion(versionId, organizationId);
 
-}
+        RequiredCompetency competency = repository.findById(competencyId)
+                .filter(c -> c.getOfferVersion().getId().equals(versionId))
+                .orElseThrow(() -> new ResourceNotFoundException("Competency not found"));
 
-public List<RequiredCompetency> getCompetencies(Long versionId) {
+        repository.delete(competency);
+    }
 
-    return repository.findByOfferVersionId(versionId);
-}
+    @Transactional(readOnly = true)
+    public List<RequiredCompetency> getCompetencies(Long versionId, Long staffOrganizationId) {
 
+        JobOfferVersion version = getVersion(versionId);
+        JobOffer offer = version.getOffer();
+
+        boolean owner = offer.getOrganizationId().equals(staffOrganizationId);
+        boolean published = offer.getStatus() == OfferStatus.PUBLISHED
+                && version.getVersionNumber().equals(offer.getCurrentVersionNumber());
+
+        if (!owner && !published) {
+            throw new ResourceNotFoundException("Offer version not found");
+        }
+
+        return repository.findByOfferVersionIdOrderByIdAsc(versionId);
+    }
+
+    private JobOfferVersion getVersion(Long versionId) {
+
+        return versionRepository.findById(versionId)
+                .orElseThrow(() -> new ResourceNotFoundException("Offer version not found"));
+    }
+
+    private JobOfferVersion getEditableVersion(Long versionId, Long organizationId) {
+
+        JobOfferVersion version = getVersion(versionId);
+        JobOffer offer = version.getOffer();
+
+        if (!offer.getOrganizationId().equals(organizationId)) {
+            throw new ResourceNotFoundException("Offer version not found");
+        }
+
+        if (offer.getStatus() != OfferStatus.DRAFT
+                || !version.getVersionNumber().equals(offer.getCurrentVersionNumber())) {
+            throw new BusinessRuleException("Only the current draft version can be modified");
+        }
+
+        return version;
+    }
 }

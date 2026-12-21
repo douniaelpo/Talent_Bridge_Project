@@ -8,6 +8,6 @@ import java.util.Optional;
 public interface SkillCategoryRepository
         extends JpaRepository<SkillCategory, Long> {
 
-    Optional<SkillCategory> findByName(String name);
+    Optional<SkillCategory> findByNameIgnoreCase(String name);
 
 }

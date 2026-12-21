@@ -1,6 +1,7 @@
 package com.talentbridge.repository;
 
-
+import org.springframework.data.repository.query.Param;
+import org.springframework.data.jpa.repository.Query;
 import com.talentbridge.entity.JobOfferVersion;
 import org.springframework.data.jpa.repository.JpaRepository;
 
@@ -13,14 +14,18 @@ public interface JobOfferVersionRepository
     List<JobOfferVersion> findByOfferIdOrderByVersionNumberDesc(
             Long offerId
     );
- // this method might return a result, or it might return nothing
+
     Optional<JobOfferVersion> findByOfferIdAndVersionNumber(
             Long offerId,
             Integer versionNumber
     );
 
-    List<JobOfferVersion> findByTitleContainingIgnoreCase(
-            String title
-    );
+    @Query("""
+            select v from JobOfferVersion v
+            where v.offer.status = com.talentbridge.enums.OfferStatus.PUBLISHED
+            and v.versionNumber = v.offer.currentVersionNumber
+            and lower(v.title) like lower(concat('%', :keyword, '%'))
+            """)
+    List<JobOfferVersion> searchPublished(@Param("keyword") String keyword);
 
 }

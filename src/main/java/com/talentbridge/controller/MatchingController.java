@@ -1,5 +1,6 @@
 package com.talentbridge.controller;
 
+import com.talentbridge.service.CurrentOrganisation;
 import com.talentbridge.dto.MatchingCriteriaRequest;
 import com.talentbridge.dto.MatchingResultResponse;
 import com.talentbridge.entity.MatchingCriteriaVersion;
@@ -15,53 +16,52 @@ import java.util.List;
 public class MatchingController {
 
     private final MatchingService service;
+    private final CurrentOrganisation currentOrganisation;
 
-    public MatchingController(MatchingService service) {
+    public MatchingController(
+            MatchingService service,
+            CurrentOrganisation currentOrganisation) {
+
         this.service = service;
+        this.currentOrganisation = currentOrganisation;
     }
 
-    // criteria
     @PostMapping("/criteria")
     public MatchingCriteriaVersion createCriteria(
             @Valid @RequestBody MatchingCriteriaRequest request) {
-        // temporary organization id until member 1's authentication is integrated
-        return service.createCriteria(request, 1L);
+
+        return service.createCriteria(request, currentOrganisation.staffId());
     }
 
     @PostMapping("/criteria/{id}/versions")
     public MatchingCriteriaVersion createNewCriteriaVersion(
             @PathVariable Long id,
             @Valid @RequestBody MatchingCriteriaRequest request) {
-        return service.createNewCriteriaVersion(id, request);
+        return service.createNewCriteriaVersion(id, request, currentOrganisation.staffId());
     }
 
     @GetMapping("/criteria/{id}/versions")
     public List<MatchingCriteriaVersion> getCriteriaVersions(@PathVariable Long id) {
-        return service.getCriteriaVersions(id);
+        return service.getCriteriaVersions(id, currentOrganisation.staffId());
     }
 
-    // calculation: how much a candidate matches the criteria for a certain job offer
     @PostMapping("/calculate")
     public MatchingResultResponse calculate(
             @RequestParam Long candidateId,
             @RequestParam Long offerVersionId,
             @RequestParam Long criteriaVersionId) {
-        return service.calculate(candidateId, offerVersionId, criteriaVersionId);
+        return service.calculate(candidateId, offerVersionId, criteriaVersionId, currentOrganisation.staffId());
     }
 
-    // matching results: result of the calculation
-
-    // for this offer version, show me all the matching results
     @GetMapping("/results/offerVersion/{offerVersionId}")
     public List<MatchingResultResponse> getResultsByOfferVersion(
             @PathVariable Long offerVersionId) {
-        return service.getResultsByOfferVersion(offerVersionId);
+        return service.getResultsByOfferVersion(offerVersionId, currentOrganisation.staffId());
     }
 
-    // for this candidate, show me all the matching results
     @GetMapping("/results/candidate/{candidateId}")
     public List<MatchingResultResponse> getResultsByCandidate(
             @PathVariable Long candidateId) {
-        return service.getResultsByCandidate(candidateId);
+        return service.getResultsByCandidate(candidateId, currentOrganisation.staffId());
     }
 }

@@ -1,6 +1,8 @@
 package com.talentbridge.service;
 
-
+import com.talentbridge.exception.BusinessRuleException;
+import com.talentbridge.repository.RequiredCompetencyRepository;
+import com.talentbridge.entity.RequiredCompetency;
 import com.talentbridge.dto.JobOfferRequest;
 import com.talentbridge.entity.JobOffer;
 import com.talentbridge.entity.JobOfferVersion;
@@ -19,13 +21,16 @@ public class JobOfferService {
 
     private final JobOfferRepository offerRepository;
     private final JobOfferVersionRepository versionRepository;
+    private final RequiredCompetencyRepository competencyRepository;
 
     public JobOfferService(
             JobOfferRepository offerRepository,
-            JobOfferVersionRepository versionRepository) {
+            JobOfferVersionRepository versionRepository,
+            RequiredCompetencyRepository competencyRepository) {
 
         this.offerRepository = offerRepository;
         this.versionRepository = versionRepository;
+        this.competencyRepository = competencyRepository;
     }
 
     @Transactional
@@ -60,30 +65,33 @@ public class JobOfferService {
         return offer;
     }
 
-    public List<JobOffer> getAllOffers() {
-        return offerRepository.findAll();
+    public List<JobOffer> getAllOffers(Long organizationId) {
+        return offerRepository.findByOrganizationId(organizationId);
     }
 
-    public JobOffer getOfferById(Long id) {
+    public JobOffer getOfferById(Long id, Long organizationId) {
 
         return offerRepository.findById(id)
+                .filter(offer -> offer.getOrganizationId().equals(organizationId))
                 .orElseThrow(() ->
                         new ResourceNotFoundException("Offer not found")
                 );
     }
 
     public List<JobOfferVersion> searchOffers(String keyword) {
-
-        return versionRepository
-                .findByTitleContainingIgnoreCase(keyword);
+        return versionRepository.searchPublished(keyword);
     }
 
     @Transactional
     public JobOfferVersion createNewVersion(
             Long offerId,
-            JobOfferRequest request) {
+            JobOfferRequest request,
+            Long organizationId) {
 
-        JobOffer offer = getOfferById(offerId);
+        JobOffer offer = getOfferById(offerId, organizationId);
+        checkNotClosed(offer);
+
+        JobOfferVersion previous = getCurrentVersion(offer);
 
         int newVersionNumber =
                 offer.getCurrentVersionNumber() + 1;
@@ -103,25 +111,60 @@ public class JobOfferService {
 
         versionRepository.save(version);
 
+        for (RequiredCompetency old : competencyRepository.findByOfferVersionIdOrderByIdAsc(previous.getId())) {
+            competencyRepository.save(new RequiredCompetency(
+                    null,
+                    version,
+                    old.getSkill(),
+                    old.getExpectedLevel(),
+                    old.isMandatory(),
+                    old.getWeight()));
+        }
+
         offer.setCurrentVersionNumber(newVersionNumber);
+        offer.setStatus(OfferStatus.DRAFT);
 
         offerRepository.save(offer);
 
         return version;
     }
 
-    public List<JobOfferVersion> getOfferVersions(Long offerId) {
+    public List<JobOfferVersion> getOfferVersions(Long offerId, Long organizationId) {
+
+        getOfferById(offerId, organizationId);
 
         return versionRepository
                 .findByOfferIdOrderByVersionNumberDesc(offerId);
     }
 
-    public JobOffer publishOffer(Long offerId) {
+    @Transactional
+    public JobOffer publishOffer(Long offerId, Long organizationId) {
 
-        JobOffer offer = getOfferById(offerId);
+        JobOffer offer = getOfferById(offerId, organizationId);
+        checkNotClosed(offer);
+
+        if (competencyRepository.findByOfferVersionIdOrderByIdAsc(getCurrentVersion(offer).getId()).isEmpty()) {
+            throw new BusinessRuleException("Add at least one competency before publishing");
+        }
 
         offer.setStatus(OfferStatus.PUBLISHED);
 
         return offerRepository.save(offer);
+    }
+
+    private JobOfferVersion getCurrentVersion(JobOffer offer) {
+
+        return versionRepository
+                .findByOfferIdAndVersionNumber(offer.getId(), offer.getCurrentVersionNumber())
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Offer version not found")
+                );
+    }
+
+    private void checkNotClosed(JobOffer offer) {
+
+        if (offer.getStatus() == OfferStatus.CLOSED) {
+            throw new BusinessRuleException("This offer is closed");
+        }
     }
 }

@@ -1,6 +1,6 @@
 package com.talentbridge.controller;
 
-
+import com.talentbridge.service.CurrentOrganisation;
 import com.talentbridge.entity.SkillCategory;
 import com.talentbridge.service.SkillCategoryService;
 import org.springframework.web.bind.annotation.*;
@@ -13,10 +13,14 @@ import java.util.List;
 public class SkillCategoryController {
 
     private final SkillCategoryService service;
+    private final CurrentOrganisation currentOrganisation;
 
     public SkillCategoryController(
-            SkillCategoryService service) {
+            SkillCategoryService service,
+            CurrentOrganisation currentOrganisation) {
+
         this.service = service;
+        this.currentOrganisation = currentOrganisation;
     }
 
     @GetMapping
@@ -27,6 +31,7 @@ public class SkillCategoryController {
     @PostMapping
     public SkillCategory createCategory(
             @RequestBody SkillCategory category) {
+        currentOrganisation.staffId();
         return service.createCategory(category);
     }
 
@@ -37,6 +42,7 @@ public class SkillCategoryController {
 
     @DeleteMapping("/{id}")
     public void deleteCategory(@PathVariable Long id) {
+        currentOrganisation.staffId();
         service.deleteCategory(id);
     }
 }

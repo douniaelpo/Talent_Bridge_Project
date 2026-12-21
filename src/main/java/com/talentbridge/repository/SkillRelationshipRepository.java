@@ -13,6 +13,8 @@ public interface SkillRelationshipRepository
 
     List<SkillRelationship> findByTargetSkillId(Long skillId);
 
+    boolean existsBySourceSkillIdOrTargetSkillId(Long sourceSkillId, Long targetSkillId);
+
     boolean existsBySourceSkillIdAndTargetSkillIdAndRelationshipType(
             Long sourceSkillId,
             Long targetSkillId,
