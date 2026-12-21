@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<head th:replace="~{fragments/layout :: head('Entretiens')}"></head>
+<body>
+<div class="page">
+
+    <header th:replace="~{fragments/layout :: entete}"></header>
+
+    <div class="contenu">
+        <aside th:replace="~{fragments/layout :: menu}"></aside>
+
+        <main>
+            <div th:replace="~{fragments/layout :: messages}"></div>
+
+            <h1>Entretiens</h1>
+
+            <table>
+                <tr><th>Date</th><th>Horaire</th><th>Candidat</th><th>Evaluateur</th><th>Lieu</th><th>Statut</th><th></th></tr>
+                <tr th:each="i : ${entretiens}">
+                    <td th:text="${#temporals.format(i.scheduledStart, 'dd/MM/yyyy')}"></td>
+                    <td th:text="${i.horaireInterview} + ' - ' + ${i.horaireFin}"></td>
+                    <td>
+                        <a th:href="@{/recruteur/candidatures/{id}(id=${i.application.id})}"
+                           th:text="${i.application.candidat.utilisateur.prenom} + ' ' + ${i.application.candidat.utilisateur.nom}"></a>
+                    </td>
+                    <td th:text="${i.evaluateur.prenom} + ' ' + ${i.evaluateur.nom}"></td>
+                    <td th:text="${i.localisation}"></td>
+                    <td th:class="'statut-' + ${i.statut}" th:text="${i.statut}"></td>
+                    <td th:if="${i.statut.name() == 'SCHEDULED'}">
+                        <form th:action="@{/recruteur/entretiens/{id}/terminer(id=${i.id})}" method="post">
+                            <button class="btn btn-petit">Termine</button>
+                        </form>
+                        <form th:action="@{/recruteur/entretiens/{id}/annuler(id=${i.id})}" method="post">
+                            <button class="btn btn-petit" onclick="return confirm('Annuler cet entretien ?')">Annuler</button>
+                        </form>
+                    </td>
+                    <td th:unless="${i.statut.name() == 'SCHEDULED'}"></td>
+                </tr>
+            </table>
+            <p class="vide" th:if="${entretiens.isEmpty()}">Aucun entretien programme.</p>
+
+        </main>
+    </div>
+
+    <footer th:replace="~{fragments/layout :: pied}"></footer>
+</div>
+</body>
+</html>

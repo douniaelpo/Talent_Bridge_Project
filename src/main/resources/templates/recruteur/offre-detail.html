@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<head th:replace="~{fragments/layout :: head('Offre')}"></head>
+<body>
+<div class="page">
+
+    <header th:replace="~{fragments/layout :: entete}"></header>
+
+    <div class="contenu">
+        <aside th:replace="~{fragments/layout :: menu}"></aside>
+
+        <main>
+            <div th:replace="~{fragments/layout :: messages}"></div>
+
+            <a th:href="@{/recruteur/offres}">&larr; Retour aux offres</a>
+
+            <h1 th:text="${courante.title}">Titre</h1>
+            <p class="sous-titre">
+                Statut : <span th:class="'statut-' + ${offre.status}" th:text="${offre.status}"></span>
+                - version actuelle : <span th:text="${courante.versionNumber}"></span>
+                - <span th:text="${courante.location}"></span>, <span th:text="${courante.contractType}"></span>
+            </p>
+
+            <form th:if="${offre.status.name() == 'DRAFT'}" th:action="@{/recruteur/offres/{id}/publier(id=${offre.id})}" method="post">
+                <button type="submit" class="btn btn-principal">Publier l'offre</button>
+            </form>
+
+            <h2>Competences demandees (version <span th:text="${courante.versionNumber}"></span>)</h2>
+            <table>
+                <tr><th>Competence</th><th>Niveau attendu</th><th>Obligatoire</th><th>Poids</th><th></th></tr>
+                <tr th:each="c : ${competences}">
+                    <td th:text="${c.skill.name}"></td>
+                    <td th:text="${c.expectedLevel}"></td>
+                    <td th:text="${c.mandatory ? 'Oui' : 'Non'}"></td>
+                    <td th:text="${c.weight}"></td>
+                    <td>
+                        <form th:action="@{/recruteur/offres/{id}/competences/{cid}/supprimer(id=${offre.id}, cid=${c.id})}" method="post">
+                            <input type="hidden" name="versionId" th:value="${courante.id}">
+                            <button class="btn btn-petit" onclick="return confirm('Retirer cette competence ?')">Retirer</button>
+                        </form>
+                    </td>
+                </tr>
+            </table>
+            <p class="vide" th:if="${competences.isEmpty()}">Aucune competence. Il en faut au moins une pour publier.</p>
+
+            <form class="encadre" th:action="@{/recruteur/offres/{id}/competences(id=${offre.id})}" th:object="${competence}" method="post">
+                <input type="hidden" name="versionId" th:value="${courante.id}">
+                <div class="ligne-form">
+                    <div>
+                        <label>Competence</label>
+                        <select th:field="*{skillId}" required>
+                            <option value="">-- choisir --</option>
+                            <option th:each="s : ${skills}" th:value="${s.id}" th:text="${s.name}"></option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Niveau</label>
+                        <select th:field="*{expectedLevel}">
+                            <option th:each="n : ${niveaux}" th:value="${n}" th:text="${n}"></option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Poids</label>
+                        <input type="number" step="0.5" min="0" th:field="*{weight}" required>
+                    </div>
+                    <div>
+                        <label><input type="checkbox" th:field="*{mandatory}"> Obligatoire</label>
+                    </div>
+                </div>
+                <button type="submit" class="btn">Ajouter</button>
+            </form>
+
+            <h2>Historique des versions</h2>
+            <table>
+                <tr><th>Version</th><th>Titre</th><th>Lieu</th><th>Date</th></tr>
+                <tr th:each="v : ${versions}">
+                    <td th:text="${v.versionNumber}"></td>
+                    <td th:text="${v.title}"></td>
+                    <td th:text="${v.location}"></td>
+                    <td th:text="${#temporals.format(v.createdAt, 'dd/MM/yyyy HH:mm')}"></td>
+                </tr>
+            </table>
+
+            <h2>Modifier l'offre (cree une nouvelle version)</h2>
+            <p class="sous-titre">Les anciennes candidatures restent liees a l'ancienne version.</p>
+            <form class="formulaire" th:action="@{/recruteur/offres/{id}/versions(id=${offre.id})}" th:object="${nouvelleVersion}" method="post">
+                <label>Titre</label>
+                <input type="text" th:field="*{title}">
+                <div class="ligne-form">
+                    <div><label>Lieu</label><input type="text" th:field="*{location}"></div>
+                    <div>
+                        <label>Contrat</label>
+                        <select th:field="*{contractType}">
+                            <option th:each="c : ${contrats}" th:value="${c}" th:text="${c}"></option>
+                        </select>
+                    </div>
+                    <div><label>Experience min.</label><input type="number" min="0" th:field="*{minExperienceYears}"></div>
+                </div>
+                <label>Description</label>
+                <textarea th:field="*{description}"></textarea>
+                <label>Missions</label>
+                <textarea th:field="*{missions}"></textarea>
+                <button type="submit" class="btn">Enregistrer une nouvelle version</button>
+            </form>
+
+        </main>
+    </div>
+
+    <footer th:replace="~{fragments/layout :: pied}"></footer>
+</div>
+</body>
+</html>

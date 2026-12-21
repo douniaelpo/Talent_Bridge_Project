@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<head th:replace="~{fragments/layout :: head('Mes disponibilites')}"></head>
+<body>
+<div class="page">
+
+    <header th:replace="~{fragments/layout :: entete}"></header>
+
+    <div class="contenu">
+        <aside th:replace="~{fragments/layout :: menu}"></aside>
+
+        <main>
+            <div th:replace="~{fragments/layout :: messages}"></div>
+
+            <h1>Mes disponibilites</h1>
+            <p class="sous-titre">Le recruteur ne peut programmer un entretien que dans ces creneaux.</p>
+
+            <table>
+                <tr><th>Debut</th><th>Fin</th><th></th></tr>
+                <tr th:each="d : ${disponibilites}">
+                    <td th:text="${#temporals.format(d.startDateTime, 'dd/MM/yyyy HH:mm')}"></td>
+                    <td th:text="${#temporals.format(d.endDateTime, 'dd/MM/yyyy HH:mm')}"></td>
+                    <td>
+                        <form th:action="@{/disponibilites/{id}/supprimer(id=${d.id})}" method="post">
+                            <button class="btn btn-petit" onclick="return confirm('Supprimer ce creneau ?')">Supprimer</button>
+                        </form>
+                    </td>
+                </tr>
+            </table>
+            <p class="vide" th:if="${disponibilites.isEmpty()}">Aucune disponibilite.</p>
+
+            <h2>Ajouter un creneau</h2>
+            <form class="formulaire" th:action="@{/disponibilites}" th:object="${dispo}" method="post">
+                <div class="ligne-form">
+                    <div>
+                        <label>Debut</label>
+                        <input type="datetime-local" th:field="*{startDateTime}" required>
+                    </div>
+                    <div>
+                        <label>Fin</label>
+                        <input type="datetime-local" th:field="*{endDateTime}" required>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-principal">Ajouter</button>
+            </form>
+
+        </main>
+    </div>
+
+    <footer th:replace="~{fragments/layout :: pied}"></footer>
+</div>
+</body>
+</html>

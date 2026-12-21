@@ -1,0 +1,334 @@
+/* TalentBridge - feuille de style principale */
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 20px 15px;
+    background: #efeded;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 14px;
+    color: #211d20;
+}
+
+a {
+    color: #8e1938;
+}
+
+.page {
+    max-width: 1200px;
+    margin: 0 auto;
+    background: white;
+    border: 1px solid #cfcacc;
+}
+
+/* ---- entete ---- */
+
+.entete {
+    background: #161416;
+    border-bottom: 4px solid #8e1938;
+    color: white;
+    padding: 8px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 20px;
+}
+
+.entete .logo {
+    color: white;
+    font-size: 18px;
+    font-weight: bold;
+    text-decoration: none;
+}
+
+.entete nav a {
+    color: #cfcacc;
+    margin-right: 12px;
+}
+
+.entete nav a:hover {
+    color: white;
+}
+
+.entete .utilisateur {
+    margin-left: auto;
+}
+
+.entete .utilisateur span {
+    color: #a9a3a5;
+}
+
+.entete .utilisateur a,
+.entete .lien-bouton {
+    color: white;
+}
+
+.lien-bouton {
+    background: none;
+    border: none;
+    padding: 0;
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+/* ---- menu a gauche + contenu ---- */
+
+.contenu {
+    display: flex;
+    min-height: 500px;
+}
+
+.menu {
+    width: 200px;
+    flex-shrink: 0;
+    background: #f7f6f6;
+    border-right: 1px solid #cfcacc;
+}
+
+.menu h2 {
+    margin: 0;
+    padding: 8px 16px;
+    font-size: 13px;
+    background: #e3dfe0;
+    border-bottom: 1px solid #cfcacc;
+}
+
+.menu a {
+    display: block;
+    padding: 10px 16px;
+    color: #211d20;
+}
+
+.menu a:hover {
+    background: #efeded;
+}
+
+main {
+    flex: 1;
+    padding: 20px;
+    min-width: 0;
+}
+
+main.etroit {
+    max-width: 900px;
+    margin: 0 auto;
+}
+
+h1 {
+    font-size: 20px;
+    margin: 0 0 15px 0;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #cfcacc;
+}
+
+h2 {
+    font-size: 16px;
+    margin: 25px 0 10px 0;
+}
+
+.sous-titre {
+    color: #5e585b;
+    margin-top: -8px;
+}
+
+/* ---- tableaux ---- */
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 10px;
+}
+
+th {
+    background: #e3dfe0;
+    text-align: left;
+    border: 1px solid #cfcacc;
+    padding: 7px 10px;
+}
+
+td {
+    border: 1px solid #cfcacc;
+    padding: 6px 10px;
+    vertical-align: top;
+}
+
+tr:nth-child(even) td {
+    background: #f7f6f6;
+}
+
+.vide {
+    color: #70696c;
+    padding: 15px 0;
+}
+
+/* ---- formulaires ---- */
+
+form.formulaire {
+    max-width: 600px;
+}
+
+label {
+    display: block;
+    font-weight: bold;
+    margin: 12px 0 4px 0;
+}
+
+input[type=text], input[type=email], input[type=password], input[type=number],
+input[type=date], input[type=time], input[type=datetime-local], select, textarea {
+    width: 100%;
+    padding: 7px;
+    border: 1px solid #70696c;
+    border-radius: 2px;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 14px;
+    background: white;
+}
+
+textarea {
+    min-height: 70px;
+}
+
+.ligne-form {
+    display: flex;
+    gap: 10px;
+    align-items: flex-end;
+    flex-wrap: wrap;
+}
+
+.ligne-form > div {
+    flex: 1;
+    min-width: 130px;
+}
+
+.erreur-champ {
+    color: #8e1938;
+    font-size: 13px;
+}
+
+.encadre {
+    border: 1px solid #e3dfe0;
+    padding: 5px 15px 15px 15px;
+    margin-bottom: 15px;
+}
+
+/* ---- boutons ---- */
+
+.btn {
+    display: inline-block;
+    padding: 7px 12px;
+    margin-top: 10px;
+    background: #efeded;
+    border: 1px solid #70696c;
+    border-radius: 2px;
+    color: #161416;
+    font-size: 14px;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.btn:hover {
+    background: #e3dfe0;
+}
+
+.btn-principal {
+    background: #8e1938;
+    border-color: #75172f;
+    color: white;
+    font-weight: bold;
+}
+
+.btn-principal:hover {
+    background: #75172f;
+}
+
+.btn-petit {
+    padding: 3px 8px;
+    margin: 0;
+    font-size: 13px;
+}
+
+td form {
+    display: inline;
+}
+
+/* ---- messages ---- */
+
+.message, .alerte {
+    padding: 10px 15px;
+    margin-bottom: 15px;
+    border-left: 3px solid #5e585b;
+    background: #efeded;
+}
+
+.alerte {
+    border-left-color: #ab2346;
+    background: #f9e6eb;
+    color: #75172f;
+}
+
+/* ---- statuts ---- */
+
+.statut-EN_ATTENTE, .statut-SCHEDULED, .statut-DRAFT {
+    color: #5e585b;
+}
+
+.statut-ACCEPTE, .statut-COMPLETED, .statut-PUBLISHED {
+    color: #161416;
+    font-weight: bold;
+}
+
+.statut-REJETE, .statut-CANCELLED, .statut-CLOSED {
+    color: #8e1938;
+}
+
+/* ---- petits chiffres du tableau de bord ---- */
+
+.chiffres {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.chiffres div {
+    border: 1px solid #cfcacc;
+    padding: 10px 15px;
+    min-width: 150px;
+}
+
+.chiffres strong {
+    display: block;
+    font-size: 22px;
+}
+
+.offre {
+    border: 1px solid #e3dfe0;
+    padding: 12px 16px;
+    margin-bottom: 10px;
+}
+
+.offre h2 {
+    margin: 0 0 5px 0;
+}
+
+.pied {
+    border-top: 1px solid #cfcacc;
+    padding: 10px 20px;
+    color: #70696c;
+    font-size: 12px;
+}
+
+@media (max-width: 800px) {
+    .contenu {
+        flex-direction: column;
+    }
+
+    .menu {
+        width: 100%;
+        border-right: none;
+        border-bottom: 1px solid #cfcacc;
+    }
+}

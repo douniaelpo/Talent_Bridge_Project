@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<head th:replace="~{fragments/layout :: head('Mes offres')}"></head>
+<body>
+<div class="page">
+
+    <header th:replace="~{fragments/layout :: entete}"></header>
+
+    <div class="contenu">
+        <aside th:replace="~{fragments/layout :: menu}"></aside>
+
+        <main>
+            <div th:replace="~{fragments/layout :: messages}"></div>
+
+            <h1>Mes offres</h1>
+
+            <a class="btn btn-principal" th:href="@{/recruteur/offres/nouvelle}">Nouvelle offre</a>
+            <br><br>
+
+            <table>
+                <tr><th>Titre</th><th>Lieu</th><th>Statut</th><th>Version</th><th>Creee le</th><th></th></tr>
+                <tr th:each="o : ${offres}">
+                    <td th:text="${courantes[o.id] != null ? courantes[o.id].title : '?'}"></td>
+                    <td th:text="${courantes[o.id] != null ? courantes[o.id].location : ''}"></td>
+                    <td th:class="'statut-' + ${o.status}" th:text="${o.status}"></td>
+                    <td th:text="'v' + ${o.currentVersionNumber}"></td>
+                    <td th:text="${#temporals.format(o.createdAt, 'dd/MM/yyyy')}"></td>
+                    <td><a th:href="@{/recruteur/offres/{id}(id=${o.id})}">Gerer</a></td>
+                </tr>
+            </table>
+            <p class="vide" th:if="${offres.isEmpty()}">Aucune offre pour le moment.</p>
+
+        </main>
+    </div>
+
+    <footer th:replace="~{fragments/layout :: pied}"></footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<head th:replace="~{fragments/layout :: head('Candidatures')}"></head>
+<body>
+<div class="page">
+
+    <header th:replace="~{fragments/layout :: entete}"></header>
+
+    <div class="contenu">
+        <aside th:replace="~{fragments/layout :: menu}"></aside>
+
+        <main>
+            <div th:replace="~{fragments/layout :: messages}"></div>
+
+            <h1>Candidatures</h1>
+
+            <form th:action="@{/recruteur/candidatures}" method="get" class="ligne-form" style="max-width: 400px;">
+                <div>
+                    <label>Statut</label>
+                    <select name="statut">
+                        <option value="">Tous</option>
+                        <option th:each="s : ${statuts}" th:value="${s}" th:text="${s}" th:selected="${s == statut}"></option>
+                    </select>
+                </div>
+                <button type="submit" class="btn">Filtrer</button>
+            </form>
+            <br>
+
+            <table>
+                <tr><th>#</th><th>Candidat</th><th>Offre</th><th>Date</th><th>Etape</th><th>Statut</th><th>Source</th><th></th></tr>
+                <tr th:each="c : ${candidatures}">
+                    <td th:text="${c.id}"></td>
+                    <td th:text="${c.candidat.utilisateur.prenom} + ' ' + ${c.candidat.utilisateur.nom}"></td>
+                    <td th:text="${c.offreVersion.title} + ' (v' + ${c.offreVersion.versionNumber} + ')'"></td>
+                    <td th:text="${#temporals.format(c.applicationDate, 'dd/MM/yyyy')}"></td>
+                    <td th:text="${c.currentStage.nom}"></td>
+                    <td th:class="'statut-' + ${c.statut}" th:text="${c.statut}"></td>
+                    <td th:text="${c.source}"></td>
+                    <td><a th:href="@{/recruteur/candidatures/{id}(id=${c.id})}">Ouvrir</a></td>
+                </tr>
+            </table>
+            <p class="vide" th:if="${candidatures.isEmpty()}">Aucune candidature.</p>
+
+        </main>
+    </div>
+
+    <footer th:replace="~{fragments/layout :: pied}"></footer>
+</div>
+</body>
+</html>

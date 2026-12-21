@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<head th:replace="~{fragments/layout :: head('Mon profil')}"></head>
+<body>
+<div class="page">
+
+    <header th:replace="~{fragments/layout :: entete}"></header>
+
+    <div class="contenu">
+        <aside th:replace="~{fragments/layout :: menu}"></aside>
+
+        <main>
+            <div th:replace="~{fragments/layout :: messages}"></div>
+
+            <h1>Mon profil</h1>
+            <p class="sous-titre" th:text="${utilisateur.prenom} + ' ' + ${utilisateur.nom} + ' - ' + ${utilisateur.email}"></p>
+
+            <div class="alerte" th:unless="${profilExiste}">
+                Vous n'avez pas encore de profil. Remplissez ce formulaire avant de postuler.
+            </div>
+
+            <form class="formulaire" th:action="@{/candidat/profil}" th:object="${profil}" method="post">
+                <label>Titre professionnel</label>
+                <input type="text" th:field="*{titreProfessionnel}" placeholder="ex : Developpeur Java">
+
+                <div class="ligne-form">
+                    <div>
+                        <label>Telephone</label>
+                        <input type="text" th:field="*{telephone}">
+                    </div>
+                    <div>
+                        <label>Ville</label>
+                        <input type="text" th:field="*{localisation}">
+                    </div>
+                </div>
+
+                <label>Resume</label>
+                <textarea th:field="*{resume}"></textarea>
+
+                <button type="submit" class="btn btn-principal">Enregistrer</button>
+            </form>
+
+            <div th:if="${profilExiste}">
+
+                <!-- experiences -->
+                <h2>Experiences</h2>
+                <table>
+                    <tr><th>Poste</th><th>Entreprise</th><th>Debut</th><th>Fin</th><th></th></tr>
+                    <tr th:each="e : ${experiences}">
+                        <td th:text="${e.poste}"></td>
+                        <td th:text="${e.entreprise}"></td>
+                        <td th:text="${#temporals.format(e.datedebut, 'dd/MM/yyyy')}"></td>
+                        <td th:text="${e.datefin != null ? #temporals.format(e.datefin, 'dd/MM/yyyy') : 'en cours'}"></td>
+                        <td>
+                            <form th:action="@{/candidat/experiences/{id}/supprimer(id=${e.id})}" method="post">
+                                <button class="btn btn-petit" onclick="return confirm('Supprimer ?')">Supprimer</button>
+                            </form>
+                        </td>
+                    </tr>
+                </table>
+                <p class="vide" th:if="${experiences.isEmpty()}">Aucune experience.</p>
+
+                <form class="encadre" th:action="@{/candidat/experiences}" th:object="${experience}" method="post">
+                    <div class="ligne-form">
+                        <div><label>Poste</label><input type="text" th:field="*{poste}" required></div>
+                        <div><label>Entreprise</label><input type="text" th:field="*{entreprise}" required></div>
+                        <div><label>Debut</label><input type="date" th:field="*{datedebut}" required></div>
+                        <div><label>Fin</label><input type="date" th:field="*{datefin}"></div>
+                    </div>
+                    <button type="submit" class="btn">Ajouter l'experience</button>
+                </form>
+
+                <!-- formations -->
+                <h2>Formations</h2>
+                <table>
+                    <tr><th>Diplome</th><th>Etablissement</th><th>Domaine</th><th>Debut</th><th>Fin</th><th></th></tr>
+                    <tr th:each="f : ${formations}">
+                        <td th:text="${f.diplome}"></td>
+                        <td th:text="${f.etablissement}"></td>
+                        <td th:text="${f.domaineEtudes}"></td>
+                        <td th:text="${#temporals.format(f.dateDebut, 'dd/MM/yyyy')}"></td>
+                        <td th:text="${f.dateFin != null ? #temporals.format(f.dateFin, 'dd/MM/yyyy') : ''}"></td>
+                        <td>
+                            <form th:action="@{/candidat/formations/{id}/supprimer(id=${f.id})}" method="post">
+                                <button class="btn btn-petit" onclick="return confirm('Supprimer ?')">Supprimer</button>
+                            </form>
+                        </td>
+                    </tr>
+                </table>
+                <p class="vide" th:if="${formations.isEmpty()}">Aucune formation.</p>
+
+                <form class="encadre" th:action="@{/candidat/formations}" th:object="${formation}" method="post">
+                    <div class="ligne-form">
+                        <div><label>Diplome</label><input type="text" th:field="*{diplome}" required></div>
+                        <div><label>Etablissement</label><input type="text" th:field="*{etablissement}" required></div>
+                        <div><label>Domaine</label><input type="text" th:field="*{domaineEtudes}"></div>
+                    </div>
+                    <div class="ligne-form">
+                        <div><label>Debut</label><input type="date" th:field="*{dateDebut}" required></div>
+                        <div><label>Fin</label><input type="date" th:field="*{dateFin}"></div>
+                    </div>
+                    <button type="submit" class="btn">Ajouter la formation</button>
+                </form>
+
+                <!-- competences -->
+                <h2>Competences</h2>
+                <table>
+                    <tr><th>Competence</th><th>Niveau</th><th>Annees d'experience</th><th></th></tr>
+                    <tr th:each="c : ${competences}">
+                        <td><span th:each="s : ${skills}" th:if="${s.id == c.competenceId}" th:text="${s.name}"></span></td>
+                        <td th:text="${c.niveau}"></td>
+                        <td th:text="${c.anneeExperience}"></td>
+                        <td>
+                            <form th:action="@{/candidat/competences/{id}/supprimer(id=${c.id})}" method="post">
+                                <button class="btn btn-petit" onclick="return confirm('Supprimer ?')">Supprimer</button>
+                            </form>
+                        </td>
+                    </tr>
+                </table>
+                <p class="vide" th:if="${competences.isEmpty()}">Aucune competence.</p>
+
+                <form class="encadre" th:action="@{/candidat/competences}" th:object="${competence}" method="post">
+                    <div class="ligne-form">
+                        <div>
+                            <label>Competence</label>
+                            <select th:field="*{competenceId}" required>
+                                <option value="">-- choisir --</option>
+                                <option th:each="s : ${skills}" th:value="${s.id}" th:text="${s.name}"></option>
+                            </select>
+                        </div>
+                        <div>
+                            <label>Niveau</label>
+                            <select th:field="*{niveau}">
+                                <option value="BEGINNER">Debutant</option>
+                                <option value="INTERMEDIATE">Intermediaire</option>
+                                <option value="ADVANCED">Avance</option>
+                                <option value="EXPERT">Expert</option>
+                            </select>
+                        </div>
+                        <div><label>Annees</label><input type="number" min="0" th:field="*{anneeExperience}"></div>
+                    </div>
+                    <button type="submit" class="btn">Ajouter la competence</button>
+                </form>
+
+                <!-- langues -->
+                <h2>Langues</h2>
+                <table>
+                    <tr><th>Langue</th><th>Niveau</th><th></th></tr>
+                    <tr th:each="l : ${langues}">
+                        <td th:text="${l.langue}"></td>
+                        <td th:text="${l.niveau}"></td>
+                        <td>
+                            <form th:action="@{/candidat/langues/{id}/supprimer(id=${l.id})}" method="post">
+                                <button class="btn btn-petit" onclick="return confirm('Supprimer ?')">Supprimer</button>
+                            </form>
+                        </td>
+                    </tr>
+                </table>
+
+                <form class="encadre" th:action="@{/candidat/langues}" th:object="${langue}" method="post">
+                    <div class="ligne-form">
+                        <div><label>Langue</label><input type="text" th:field="*{langue}" required></div>
+                        <div>
+                            <label>Niveau</label>
+                            <select th:field="*{niveau}">
+                                <option value="Debutant">Debutant</option>
+                                <option value="Intermediaire">Intermediaire</option>
+                                <option value="Courant">Courant</option>
+                                <option value="Langue maternelle">Langue maternelle</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn">Ajouter la langue</button>
+                </form>
+
+                <!-- cv -->
+                <h2>Mon CV</h2>
+                <ul>
+                    <li th:each="cv : ${cvs}">
+                        <a th:href="@{/candidat/cv/{id}(id=${cv.id})}" th:text="${cv.fileName}">cv.pdf</a>
+                        (ajoute le <span th:text="${#temporals.format(cv.uploadedAt, 'dd/MM/yyyy')}"></span>)
+                    </li>
+                </ul>
+                <p class="vide" th:if="${cvs.isEmpty()}">Aucun CV.</p>
+
+                <form class="encadre" th:action="@{/candidat/cv}" method="post" enctype="multipart/form-data">
+                    <label>Fichier (PDF de preference)</label>
+                    <input type="file" name="fichier" accept=".pdf,.doc,.docx">
+                    <br>
+                    <button type="submit" class="btn">Envoyer</button>
+                </form>
+            </div>
+
+        </main>
+    </div>
+
+    <footer th:replace="~{fragments/layout :: pied}"></footer>
+</div>
+</body>
+</html>

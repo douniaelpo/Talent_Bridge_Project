@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<head th:replace="~{fragments/layout :: head('Matching')}"></head>
+<body>
+<div class="page">
+
+    <header th:replace="~{fragments/layout :: entete}"></header>
+
+    <div class="contenu">
+        <aside th:replace="~{fragments/layout :: menu}"></aside>
+
+        <main>
+            <div th:replace="~{fragments/layout :: messages}"></div>
+
+            <h1>Matching candidats / offres</h1>
+            <div class="message">Le score aide a comparer les candidats, il ne decide jamais a la place du recruteur.</div>
+
+            <h2>Resultats pour une version d'offre</h2>
+            <form th:action="@{/recruteur/matching}" method="get" class="ligne-form" style="max-width: 400px;">
+                <div>
+                    <label>Id de la version d'offre</label>
+                    <input type="number" name="offerVersionId" th:value="${offerVersionId}">
+                </div>
+                <button type="submit" class="btn">Afficher</button>
+            </form>
+
+            <table th:if="${resultats != null}">
+                <tr><th>Candidat (id)</th><th>Score</th><th>Competence obligatoire manquante</th><th>Detail</th><th>Calcule le</th></tr>
+                <tr th:each="r : ${resultats}">
+                    <td th:text="${r.candidateId}"></td>
+                    <td th:text="${#numbers.formatDecimal(r.totalScore, 1, 1)}"></td>
+                    <td th:text="${r.missingMandatorySkills ? 'Oui' : 'Non'}"></td>
+                    <td><div th:each="ligne : ${r.breakdown}" th:text="${ligne}"></div></td>
+                    <td th:text="${#temporals.format(r.calculatedAt, 'dd/MM/yyyy HH:mm')}"></td>
+                </tr>
+            </table>
+
+            <h2>Calculer un score</h2>
+            <form class="encadre" th:action="@{/recruteur/matching/calculer}" method="post">
+                <div class="ligne-form">
+                    <div><label>Id candidat</label><input type="number" name="candidateId" required></div>
+                    <div><label>Id version d'offre</label><input type="number" name="offerVersionId" required></div>
+                    <div><label>Id version des criteres</label><input type="number" name="criteriaVersionId" required></div>
+                </div>
+                <button type="submit" class="btn btn-principal">Calculer</button>
+            </form>
+
+            <h2>Nouveaux criteres de matching</h2>
+            <form class="encadre" th:action="@{/recruteur/matching/criteres}" th:object="${critere}" method="post">
+                <div class="ligne-form">
+                    <div><label>Nom</label><input type="text" th:field="*{name}" required></div>
+                    <div><label>Coef. obligatoire</label><input type="number" step="0.1" min="0" th:field="*{mandatorySkillMultiplier}" required></div>
+                    <div><label>Coef. optionnel</label><input type="number" step="0.1" min="0" th:field="*{optionalSkillMultiplier}" required></div>
+                </div>
+                <button type="submit" class="btn">Creer</button>
+            </form>
+
+            <h2>Aide : ids des candidatures</h2>
+            <table>
+                <tr><th>Candidat</th><th>Id candidat</th><th>Offre</th><th>Id version</th></tr>
+                <tr th:each="c : ${candidatures}">
+                    <td th:text="${c.candidat.utilisateur.prenom} + ' ' + ${c.candidat.utilisateur.nom}"></td>
+                    <td th:text="${c.candidat.id}"></td>
+                    <td th:text="${c.offreVersion.title}"></td>
+                    <td th:text="${c.offreVersion.id}"></td>
+                </tr>
+            </table>
+
+        </main>
+    </div>
+
+    <footer th:replace="~{fragments/layout :: pied}"></footer>
+</div>
+</body>
+</html>

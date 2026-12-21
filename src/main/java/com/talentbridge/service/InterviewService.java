@@ -1,5 +1,6 @@
 package com.talentbridge.service;
 
+import com.talentbridge.entity.Appartenance;
 import com.talentbridge.entity.Application;
 import com.talentbridge.entity.Interview;
 import com.talentbridge.entity.Organisation;
@@ -23,6 +24,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -249,5 +251,22 @@ public class InterviewService {
 
 
         }
+    }
+
+
+
+
+
+
+    public List<Utilisateur> getEvaluateurs(Organisation organisation) {
+
+        List<Utilisateur> evaluateurs = new ArrayList<>();
+
+        for (Appartenance appartenance : appartenanceRepo.findByOrganisation(organisation)) {
+            if (appartenance.isActive() && appartenance.getRole().getNomRole().equals("EVALUATOR")) {
+                evaluateurs.add(appartenance.getUtilisateur());
+            }
+        }
+        return evaluateurs;
     }
 }

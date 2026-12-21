@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<head th:replace="~{fragments/layout :: head('Tableau de bord')}"></head>
+<body>
+<div class="page">
+
+    <header th:replace="~{fragments/layout :: entete}"></header>
+
+    <div class="contenu">
+        <aside th:replace="~{fragments/layout :: menu}"></aside>
+
+        <main>
+            <div th:replace="~{fragments/layout :: messages}"></div>
+
+            <h1>Tableau de bord</h1>
+
+            <div class="chiffres">
+                <div>Candidatures<strong th:text="${stats.totalCandidatures}">0</strong></div>
+                <div>En attente<strong th:text="${stats.candidaturesEnAttente}">0</strong></div>
+                <div>Acceptees<strong th:text="${stats.candidaturesAcceptees}">0</strong></div>
+                <div>Refusees<strong th:text="${stats.candidaturesRejetees}">0</strong></div>
+                <div>Taux d'acceptation<strong th:text="${#numbers.formatDecimal(stats.tauxAcceptation, 1, 1)} + ' %'">0</strong></div>
+                <div>Delai moyen<strong th:text="${#numbers.formatDecimal(stats.dureeMoyenneRecrutement, 1, 1)} + ' j'">0</strong></div>
+            </div>
+
+            <h2>Candidatures par etape</h2>
+            <table>
+                <tr><th>Ordre</th><th>Etape</th><th>Nombre de candidatures arrivees a cette etape</th></tr>
+                <tr th:each="e : ${stats.statistiquesParEtape}">
+                    <td th:text="${e.ordre}"></td>
+                    <td th:text="${e.nomEtape}"></td>
+                    <td th:text="${e.nombreCandidatures}"></td>
+                </tr>
+            </table>
+
+            <h2>Sources des candidatures</h2>
+            <table>
+                <tr><th>Source</th><th>Nombre</th></tr>
+                <tr th:each="s : ${stats.repartitionParSource}">
+                    <td th:text="${s.key}"></td>
+                    <td th:text="${s.value}"></td>
+                </tr>
+            </table>
+
+            <h2>Dernieres candidatures</h2>
+            <table>
+                <tr><th>Candidat</th><th>Offre</th><th>Etape</th><th>Statut</th><th></th></tr>
+                <tr th:each="c, stat : ${candidatures}" th:if="${stat.index < 10}">
+                    <td th:text="${c.candidat.utilisateur.prenom} + ' ' + ${c.candidat.utilisateur.nom}"></td>
+                    <td th:text="${c.offreVersion.title}"></td>
+                    <td th:text="${c.currentStage.nom}"></td>
+                    <td th:class="'statut-' + ${c.statut}" th:text="${c.statut}"></td>
+                    <td><a th:href="@{/recruteur/candidatures/{id}(id=${c.id})}">Ouvrir</a></td>
+                </tr>
+            </table>
+            <p class="vide" th:if="${candidatures.isEmpty()}">Pas encore de candidature.</p>
+
+        </main>
+    </div>
+
+    <footer th:replace="~{fragments/layout :: pied}"></footer>
+</div>
+</body>
+</html>

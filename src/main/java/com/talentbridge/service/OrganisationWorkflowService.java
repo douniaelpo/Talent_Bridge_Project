@@ -141,4 +141,15 @@ public class OrganisationWorkflowService {
         workflow.setActive(true);
         return workflowRepo.save(workflow);
     }
+
+
+
+
+
+    public List<WorkflowStage> getEtapes(Long workflowId, Long organisationId) {
+
+        getWorkflowById(workflowId, organisationId);
+
+        return stageRepo.findByWorkflow_IdOrderByOrdreAsc(workflowId);
+    }
 }

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+
+<head th:fragment="head(titre)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${titre} + ' - TalentBridge'">TalentBridge</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+
+<body>
+
+<header class="entete" th:fragment="entete">
+    <a class="logo" th:href="@{/}">TalentBridge</a>
+    <nav>
+        <a th:href="@{/offres}">Offres d'emploi</a>
+        <a th:if="${roleConnecte != null}" th:href="@{/accueil}">Mon espace</a>
+    </nav>
+    <div class="utilisateur" th:if="${emailConnecte != null}">
+        <span th:text="${emailConnecte}">email</span>
+        (<span th:text="${roleConnecte}">role</span>)
+        &nbsp;
+        <form th:action="@{/logout}" method="post" style="display: inline;">
+            <button type="submit" class="lien-bouton">Deconnexion</button>
+        </form>
+    </div>
+    <div class="utilisateur" th:if="${emailConnecte == null}">
+        <a th:href="@{/login}">Se connecter</a> &nbsp;
+        <a th:href="@{/inscription}">Creer un compte</a>
+    </div>
+</header>
+
+<aside class="menu" th:fragment="menu" th:if="${roleConnecte != null}">
+
+    <div th:if="${roleConnecte == 'CANDIDATE'}">
+        <h2>Espace candidat</h2>
+        <a th:href="@{/offres}">Offres d'emploi</a>
+        <a th:href="@{/candidat/profil}">Mon profil</a>
+        <a th:href="@{/candidat/candidatures}">Mes candidatures</a>
+        <a th:href="@{/disponibilites}">Mes disponibilites</a>
+    </div>
+
+    <div th:if="${roleConnecte == 'EVALUATOR'}">
+        <h2>Espace evaluateur</h2>
+        <a th:href="@{/evaluateur/entretiens}">Mes entretiens</a>
+        <a th:href="@{/evaluateur/evaluations}">Mes evaluations</a>
+        <a th:href="@{/disponibilites}">Mes disponibilites</a>
+    </div>
+
+    <div th:if="${roleConnecte == 'RECRUITER' or roleConnecte == 'COMPANY_MANAGER' or roleConnecte == 'PLATFORM_ADMIN'}">
+        <h2>Espace recruteur</h2>
+        <a th:href="@{/recruteur/tableau-de-bord}">Tableau de bord</a>
+        <a th:href="@{/recruteur/candidatures}">Candidatures</a>
+        <a th:href="@{/recruteur/entretiens}">Entretiens</a>
+        <a th:href="@{/recruteur/offres}">Mes offres</a>
+        <a th:href="@{/recruteur/competences}">Competences</a>
+        <a th:href="@{/recruteur/matching}">Matching</a>
+        <a th:href="@{/recruteur/workflows}">Processus de recrutement</a>
+    </div>
+</aside>
+
+<div th:fragment="messages">
+    <div class="message" th:if="${message}" th:text="${message}">message</div>
+    <div class="alerte" th:if="${erreur}" th:text="${erreur}">erreur</div>
+</div>
+
+<footer class="pied" th:fragment="pied">
+    TalentBridge - projet J2EE 2ITE 2026/2027
+</footer>
+
+</body>
+</html>
