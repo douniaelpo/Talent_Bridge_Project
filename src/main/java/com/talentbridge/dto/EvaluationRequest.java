@@ -10,7 +10,6 @@ import lombok.Setter;
 public class EvaluationRequest {
     private Long applicationId;
     private Long workflowStageId;
-    private Long evaluateurId;
     private Double scoreTechnique;
     private Recommendation recommendation;
     private String strengths;

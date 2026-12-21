@@ -2,6 +2,7 @@ package com.talentbridge.service;
 
 import com.talentbridge.entity.Application;
 import com.talentbridge.entity.Decision;
+import com.talentbridge.entity.Utilisateur;
 import com.talentbridge.enums.ApplicationStatut;
 import com.talentbridge.enums.DecisionType;
 import com.talentbridge.enums.WorkflowStageType;
@@ -25,7 +26,7 @@ public class DecisionService {
     private final ApplicationWorkflowHistoriqueService historiqueService;
 
     @Transactional
-    public Decision prendreDecision(Long applicationId, Long organisationId, Long decidedBy,
+    public Decision prendreDecision(Long applicationId, Long organisationId, Utilisateur decidedBy,
                                     DecisionType decisionType, String raison) {
 
         if (decisionType == null) {
@@ -57,7 +58,7 @@ public class DecisionService {
         appRepo.save(application);
 
         Decision decision = new Decision();
-        decision.setOrganisationId(organisationId);
+        decision.setOrganisation(application.getOrganisation());
         decision.setApplication(application);
         decision.setDecidedBy(decidedBy);
         decision.setDecisionType(decisionType);

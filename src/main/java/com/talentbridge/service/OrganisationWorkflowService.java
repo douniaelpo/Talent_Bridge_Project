@@ -1,12 +1,14 @@
 
 package com.talentbridge.service;
 
+import com.talentbridge.entity.Organisation;
 import com.talentbridge.entity.OrganisationWorkflow;
 import com.talentbridge.entity.WorkflowStage;
 import com.talentbridge.enums.WorkflowStageType;
 import com.talentbridge.exception.ObjectNotFound;
 import com.talentbridge.exception.ParameterNotFound;
 import com.talentbridge.exception.ActionNotAllowed;
+import com.talentbridge.repository.OrganisationRepository;
 import com.talentbridge.repository.OrganisationWorkflowRepository;
 import com.talentbridge.repository.WorkflowStageRepository;
 import lombok.RequiredArgsConstructor;
@@ -21,6 +23,7 @@ public class OrganisationWorkflowService {
 
     private final OrganisationWorkflowRepository workflowRepo;
     private final WorkflowStageRepository stageRepo;
+    private final OrganisationRepository organisationRepo;
 
     @Transactional
     public OrganisationWorkflow creerWorkflow(Long organisationId, String nom, String description) {
@@ -28,6 +31,9 @@ public class OrganisationWorkflowService {
         if (organisationId == null || organisationId <= 0 || nom == null || nom.isBlank()) {
             throw new ParameterNotFound("Les informations du workflow sont invalides");
         }
+
+        Organisation organisation = organisationRepo.findById(organisationId)
+                .orElseThrow(() -> new ObjectNotFound("Organisation introuvable"));
 
         List<OrganisationWorkflow> workflows = workflowRepo.findByOrganisationId(organisationId);
 
@@ -40,7 +46,7 @@ public class OrganisationWorkflowService {
         int version = max + 1;
 
         OrganisationWorkflow workflow = new OrganisationWorkflow();
-        workflow.setOrganisationId(organisationId);
+        workflow.setOrganisation(organisation);
         workflow.setNom(nom);
         workflow.setDescription(description);
         workflow.setVersionNumber(version);

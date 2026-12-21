@@ -2,14 +2,18 @@ package com.talentbridge.controller;
 
 
 import com.talentbridge.dto.EvaluationRequest;
+import com.talentbridge.entity.Appartenance;
 import com.talentbridge.entity.Application;
 import com.talentbridge.entity.Evaluation;
 import com.talentbridge.entity.WorkflowStage;
 import com.talentbridge.service.EvaluationService;
+import com.talentbridge.service.UtilisateurConnecte;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+
+import static com.talentbridge.service.UtilisateurConnecte.*;
 
 
 @RequiredArgsConstructor
@@ -18,43 +22,49 @@ import java.util.List;
 @RequestMapping("/talentbridge/evaluations")
 public class EvaluationController {
     private final EvaluationService evaluationService;
+    private final UtilisateurConnecte utilisateurConnecte;
 
     @PostMapping
-    public Evaluation enregistrerEvaluation(@RequestParam Long organisationId,
-                                            @RequestBody EvaluationRequest request) {
-        return evaluationService.enregistrerEvaluation(creerEvaluation(organisationId, request));
+    public Evaluation enregistrerEvaluation(@RequestBody EvaluationRequest request) {
+        Appartenance appartenance = utilisateurConnecte.getAppartenance(EVALUATEUR);
+        return evaluationService.enregistrerEvaluation(creerEvaluation(appartenance, request));
     }
 
     @PutMapping("/{evaluationId}")
-    public Evaluation modifierEvaluation(@RequestParam Long organisationId, @PathVariable Long evaluationId,
-                                         @RequestBody EvaluationRequest request) {
-        return evaluationService.modifierEvaluation(evaluationId, organisationId,
-                creerEvaluation(organisationId, request));
+    public Evaluation modifierEvaluation(@PathVariable Long evaluationId, @RequestBody EvaluationRequest request) {
+        Appartenance appartenance = utilisateurConnecte.getAppartenance(EVALUATEUR);
+        return evaluationService.modifierEvaluation(evaluationId, appartenance.getOrganisation().getId(),
+                creerEvaluation(appartenance, request));
     }
 
     @GetMapping("/{evaluationId}")
-    public Evaluation getEvaluationById(@RequestParam Long organisationId, @PathVariable Long evaluationId) {
+    public Evaluation getEvaluationById(@PathVariable Long evaluationId) {
+        Long organisationId = utilisateurConnecte.getAppartenance(RECRUTEUR, MANAGER, EVALUATEUR)
+                .getOrganisation().getId();
         return evaluationService.getEvaluationById(evaluationId, organisationId);
     }
 
     @GetMapping
-    public List<Evaluation> getAllEvaluations(@RequestParam Long organisationId) {
+    public List<Evaluation> getAllEvaluations() {
+        Long organisationId = utilisateurConnecte.getAppartenance(RECRUTEUR, MANAGER).getOrganisation().getId();
         return evaluationService.getAllEvaluations(organisationId);
     }
 
     @GetMapping("/application/{applicationId}")
-    public List<Evaluation> getEvaluationsByApplication(@RequestParam Long organisationId,
-                                                        @PathVariable Long applicationId) {
+    public List<Evaluation> getEvaluationsByApplication(@PathVariable Long applicationId) {
+        Long organisationId = utilisateurConnecte.getAppartenance(RECRUTEUR, MANAGER, EVALUATEUR)
+                .getOrganisation().getId();
         return evaluationService.getEvaluationsByApplicationId(applicationId, organisationId);
     }
 
-    @GetMapping("/evaluateur/{evaluateurId}")
-    public List<Evaluation> getEvaluationsByEvaluateur(@RequestParam Long organisationId,
-                                                       @PathVariable Long evaluateurId) {
-        return evaluationService.getEvaluationsByEvaluateurId(evaluateurId, organisationId);
+    @GetMapping("/mes-evaluations")
+    public List<Evaluation> getMesEvaluations() {
+        Appartenance appartenance = utilisateurConnecte.getAppartenance(EVALUATEUR);
+        return evaluationService.getEvaluationsByEvaluateurId(appartenance.getUtilisateur().getId(),
+                appartenance.getOrganisation().getId());
     }
 
-    private Evaluation creerEvaluation(Long organisationId, EvaluationRequest request) {
+    private Evaluation creerEvaluation(Appartenance appartenance, EvaluationRequest request) {
         Application application = new Application();
         application.setId(request.getApplicationId());
 
@@ -62,10 +72,10 @@ public class EvaluationController {
         stage.setId(request.getWorkflowStageId());
 
         Evaluation evaluation = new Evaluation();
-        evaluation.setOrganisationId(organisationId);
+        evaluation.setOrganisation(appartenance.getOrganisation());
         evaluation.setApplication(application);
         evaluation.setWorkflowStage(stage);
-        evaluation.setEvaluateurId(request.getEvaluateurId());
+        evaluation.setEvaluateur(appartenance.getUtilisateur());
         evaluation.setScoreTechnique(request.getScoreTechnique());
         evaluation.setRecommendation(request.getRecommendation());
         evaluation.setStrengths(request.getStrengths());

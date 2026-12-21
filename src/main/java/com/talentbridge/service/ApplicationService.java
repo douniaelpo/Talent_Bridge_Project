@@ -2,12 +2,19 @@
 package com.talentbridge.service;
 
 import com.talentbridge.entity.Application;
+import com.talentbridge.entity.CandidateProfile;
+import com.talentbridge.entity.JobOfferVersion;
 import com.talentbridge.entity.OrganisationWorkflow;
+import com.talentbridge.entity.Utilisateur;
 import com.talentbridge.entity.WorkflowStage;
 import com.talentbridge.enums.ApplicationStatut;
+import com.talentbridge.enums.OfferStatus;
+import com.talentbridge.exception.ActionNotAllowed;
 import com.talentbridge.exception.ObjectNotFound;
 import com.talentbridge.exception.ParameterNotFound;
 import com.talentbridge.repository.ApplicationRepository;
+import com.talentbridge.repository.CandidateProfileRepository;
+import com.talentbridge.repository.JobOfferVersionRepository;
 import com.talentbridge.repository.OrganisationWorkflowRepository;
 import com.talentbridge.repository.WorkflowStageRepository;
 import lombok.RequiredArgsConstructor;
@@ -25,51 +32,69 @@ public class ApplicationService {
     private final OrganisationWorkflowRepository workflowRepo;
     private final WorkflowStageRepository stageRepo;
     private final ApplicationWorkflowHistoriqueService historiqueService;
+    private final JobOfferVersionRepository offreVersionRepo;
+    private final CandidateProfileRepository candidateProfileRepo;
 
     @Transactional
-    public Application createApplication(Application application) {
+    public Application createApplication(Utilisateur utilisateur, Long offreVersionId, String source) {
 
-        if (application == null) {
-            throw new ParameterNotFound("L'application est obligatoire");
-        }
-
-        if (application.getOrganisationId() == null || application.getOrganisationId() <= 0) {
-            throw new ParameterNotFound("L'id de l'organisation est obligatoire");
-        }
-
-        if (application.getCandidatId() == null || application.getCandidatId() <= 0) {
-            throw new ParameterNotFound("L'id du candidat est obligatoire");
-        }
-
-        if (application.getOffreVersionId() == null || application.getOffreVersionId() <= 0) {
+        if (offreVersionId == null || offreVersionId <= 0) {
             throw new ParameterNotFound("L'id de la version de l'offre est obligatoire");
         }
 
-        if (application.getWorkflow() == null || application.getWorkflow().getId() == null) {
-            throw new ParameterNotFound("Le workflow de recrutement est obligatoire");
+        CandidateProfile candidat = getProfilCandidat(utilisateur);
+
+        JobOfferVersion offreVersion = offreVersionRepo.findById(offreVersionId)
+                .orElseThrow(() -> new ObjectNotFound("Offre introuvable"));
+
+        Long organisationId = offreVersion.getOffer().getOrganizationId();
+
+        if (!organisationId.equals(candidat.getOrganisation().getId())) {
+            throw new ObjectNotFound("Offre introuvable");
         }
 
-        OrganisationWorkflow workflow = workflowRepo.findByIdAndOrganisationId(
-                application.getWorkflow().getId(), application.getOrganisationId()
-        ).orElseThrow(() -> new ObjectNotFound("Workflow introuvable pour cette organisation"));
+        if (offreVersion.getOffer().getStatus() != OfferStatus.PUBLISHED) {
+            throw new ActionNotAllowed("Cette offre n'est pas publiee");
+        }
+
+        if (appRepo.existsByCandidat_IdAndOffreVersion_Offer_Id(candidat.getId(), offreVersion.getOffer().getId())) {
+            throw new ActionNotAllowed("Vous avez deja postule a cette offre");
+        }
+
+        OrganisationWorkflow workflow = workflowRepo.findByOrganisationIdAndActiveTrue(organisationId)
+                .orElseThrow(() -> new ActionNotAllowed("Aucun processus de recrutement actif pour cette organisation"));
 
         WorkflowStage firstStage = stageRepo.findFirstByWorkflow_IdOrderByOrdreAsc(workflow.getId())
                 .orElseThrow(() -> new ObjectNotFound("Le workflow ne contient aucune étape"));
 
+        Application application = new Application();
+        application.setOrganisation(candidat.getOrganisation());
+        application.setCandidat(candidat);
+        application.setOffreVersion(offreVersion);
+        application.setSource(source);
         application.setWorkflow(workflow);
         application.setCurrentStage(firstStage);
         application.setStatut(ApplicationStatut.EN_ATTENTE);
-
-        if (application.getApplicationDate() == null) {
-            application.setApplicationDate(LocalDateTime.now());
-        }
+        application.setApplicationDate(LocalDateTime.now());
 
         Application savedApplication = appRepo.save(application);
 
         historiqueService.enregistrerChangementEtape(savedApplication, null,
-                firstStage, null, "Création de la candidature");
+                firstStage, utilisateur, "Creation de la candidature");
 
         return savedApplication;
+    }
+
+
+
+
+
+
+    public List<Application> getMesCandidatures(Utilisateur utilisateur) {
+
+        CandidateProfile candidat = getProfilCandidat(utilisateur);
+
+        return appRepo.findByCandidatId(candidat.getId());
     }
 
 
@@ -190,6 +215,16 @@ public class ApplicationService {
         verifierIdentifiants(id, organisationId);
 
         return appRepo.existsByIdAndOrganisationId(id, organisationId);
+    }
+
+
+
+
+
+
+    private CandidateProfile getProfilCandidat(Utilisateur utilisateur) {
+        return candidateProfileRepo.findByUtilisateur(utilisateur)
+                .orElseThrow(() -> new ObjectNotFound("Profil candidat introuvable"));
     }
 
 

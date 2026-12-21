@@ -4,19 +4,22 @@ package com.talentbridge.controller;
 import com.talentbridge.dto.ApplicationRequest;
 import com.talentbridge.dto.DecisionRequest;
 import com.talentbridge.dto.EtapeSuivanteRequest;
+import com.talentbridge.entity.Appartenance;
 import com.talentbridge.entity.Application;
 import com.talentbridge.entity.ApplicationWorkflowHistorique;
 import com.talentbridge.entity.Decision;
-import com.talentbridge.entity.OrganisationWorkflow;
 import com.talentbridge.enums.ApplicationStatut;
 import com.talentbridge.service.ApplicationService;
 import com.talentbridge.service.ApplicationWorkflowHistoriqueService;
 import com.talentbridge.service.ApplicationWorkflowProgressionService;
 import com.talentbridge.service.DecisionService;
+import com.talentbridge.service.UtilisateurConnecte;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+
+import static com.talentbridge.service.UtilisateurConnecte.*;
 
 
 @RequiredArgsConstructor
@@ -28,49 +31,50 @@ public class ApplicationController {
     private final ApplicationWorkflowProgressionService progressionService;
     private final ApplicationWorkflowHistoriqueService historiqueService;
     private final DecisionService decisionService;
+    private final UtilisateurConnecte utilisateurConnecte;
 
     @PostMapping
-    public Application createApplication(@RequestParam Long organisationId,
-                                         @RequestBody ApplicationRequest request) {
-        OrganisationWorkflow workflow = new OrganisationWorkflow();
-        workflow.setId(request.getWorkflowId());
+    public Application createApplication(@RequestBody ApplicationRequest request) {
+        Appartenance appartenance = utilisateurConnecte.getAppartenance(CANDIDAT);
+        return applicationService.createApplication(appartenance.getUtilisateur(),
+                request.getOffreVersionId(), request.getSource());
+    }
 
-        Application application = new Application();
-        application.setOrganisationId(organisationId);
-        application.setCandidatId(request.getCandidatId());
-        application.setOffreVersionId(request.getOffreVersionId());
-        application.setWorkflow(workflow);
-        application.setSource(request.getSource());
-
-        return applicationService.createApplication(application);
+    @GetMapping("/mes-candidatures")
+    public List<Application> getMesCandidatures() {
+        Appartenance appartenance = utilisateurConnecte.getAppartenance(CANDIDAT);
+        return applicationService.getMesCandidatures(appartenance.getUtilisateur());
     }
 
     @GetMapping
-    public List<Application> getAllApplications(@RequestParam Long organisationId) {
+    public List<Application> getAllApplications() {
+        Long organisationId = utilisateurConnecte.getAppartenance(RECRUTEUR, MANAGER, ADMIN).getOrganisation().getId();
         return applicationService.getAllApplications(organisationId);
     }
 
     @GetMapping("/{applicationId}")
-    public Application getApplicationById(@RequestParam Long organisationId,
-                                          @PathVariable Long applicationId) {
+    public Application getApplicationById(@PathVariable Long applicationId) {
+        Long organisationId = utilisateurConnecte.getAppartenance(RECRUTEUR, MANAGER, ADMIN, EVALUATEUR)
+                .getOrganisation().getId();
         return applicationService.getApplicationById(applicationId, organisationId);
     }
 
     @GetMapping("/candidat/{candidatId}")
-    public List<Application> getApplicationsByCandidat(@RequestParam Long organisationId,
-                                                       @PathVariable Long candidatId) {
+    public List<Application> getApplicationsByCandidat(@PathVariable Long candidatId) {
+        Long organisationId = utilisateurConnecte.getAppartenance(RECRUTEUR, MANAGER, ADMIN).getOrganisation().getId();
         return applicationService.getApplicationsByCandidatId(organisationId, candidatId);
     }
 
     @GetMapping("/statut/{statut}")
-    public List<Application> getApplicationsByStatut(@RequestParam Long organisationId,
-                                                     @PathVariable ApplicationStatut statut) {
+    public List<Application> getApplicationsByStatut(@PathVariable ApplicationStatut statut) {
+        Long organisationId = utilisateurConnecte.getAppartenance(RECRUTEUR, MANAGER, ADMIN).getOrganisation().getId();
         return applicationService.getApplicationsByStatut(organisationId, statut);
     }
 
     @PutMapping("/{applicationId}")
-    public Application updateApplication(@RequestParam Long organisationId, @PathVariable Long applicationId,
-                                         @RequestBody ApplicationRequest request) {
+    public Application updateApplication(@PathVariable Long applicationId, @RequestBody ApplicationRequest request) {
+        Long organisationId = utilisateurConnecte.getAppartenance(RECRUTEUR, MANAGER).getOrganisation().getId();
+
         Application application = new Application();
         application.setSource(request.getSource());
 
@@ -78,23 +82,25 @@ public class ApplicationController {
     }
 
     @PutMapping("/{applicationId}/etape-suivante")
-    public Application passerEtapeSuivante(@RequestParam Long organisationId, @PathVariable Long applicationId,
+    public Application passerEtapeSuivante(@PathVariable Long applicationId,
                                            @RequestBody EtapeSuivanteRequest request) {
-        return progressionService.passerEtapeSuivante(applicationId, organisationId,
-                request.getChangedBy(), request.getRaison());
+        Appartenance appartenance = utilisateurConnecte.getAppartenance(RECRUTEUR, MANAGER);
+        return progressionService.passerEtapeSuivante(applicationId, appartenance.getOrganisation().getId(),
+                appartenance.getUtilisateur(), request.getRaison());
     }
 
     @GetMapping("/{applicationId}/historique")
-    public List<ApplicationWorkflowHistorique> getHistorique(@RequestParam Long organisationId,
-                                                             @PathVariable Long applicationId) {
+    public List<ApplicationWorkflowHistorique> getHistorique(@PathVariable Long applicationId) {
+        Long organisationId = utilisateurConnecte.getAppartenance(RECRUTEUR, MANAGER, ADMIN, EVALUATEUR)
+                .getOrganisation().getId();
         return historiqueService.getHistoriqueByApplicationId(applicationId, organisationId);
     }
 
     @PostMapping("/{applicationId}/decision")
-    public Decision prendreDecision(@RequestParam Long organisationId, @PathVariable Long applicationId,
-                                    @RequestBody DecisionRequest request) {
-        return decisionService.prendreDecision(applicationId, organisationId, request.getDecidedBy(),
-                request.getDecisionType(), request.getRaison());
+    public Decision prendreDecision(@PathVariable Long applicationId, @RequestBody DecisionRequest request) {
+        Appartenance appartenance = utilisateurConnecte.getAppartenance(MANAGER);
+        return decisionService.prendreDecision(applicationId, appartenance.getOrganisation().getId(),
+                appartenance.getUtilisateur(), request.getDecisionType(), request.getRaison());
     }
 
 

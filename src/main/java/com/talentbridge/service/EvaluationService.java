@@ -31,7 +31,7 @@ public class EvaluationService {
         verifierEvaluation(evaluation);
 
         Application application = appRepo.findByIdAndOrganisationId(
-                        evaluation.getApplication().getId(), evaluation.getOrganisationId())
+                        evaluation.getApplication().getId(), evaluation.getOrganisation().getId())
                 .orElseThrow(() -> new ObjectNotFound("Candidature introuvable"));
 
         if (evaluation.getWorkflowStage() == null || evaluation.getWorkflowStage().getId() == null) {
@@ -56,6 +56,10 @@ public class EvaluationService {
     public Evaluation modifierEvaluation(Long evaluationId, Long organisationId, Evaluation nouvellesInformations) {
         Evaluation evaluation = getEvaluationById(evaluationId, organisationId);
         verifierEvaluation(nouvellesInformations);
+
+        if (!evaluation.getEvaluateur().getId().equals(nouvellesInformations.getEvaluateur().getId())) {
+            throw new ActionNotAllowed("Vous ne pouvez modifier que vos propres evaluations");
+        }
 
         verifierCandidatureEtEtape(evaluation.getApplication(), evaluation.getWorkflowStage());
 
@@ -87,7 +91,7 @@ public class EvaluationService {
 
 
     private void verifierEvaluation(Evaluation evaluation) {
-        if (evaluation.getEvaluateurId() == null) {
+        if (evaluation.getEvaluateur() == null) {
             throw new ParameterNotFound("L'évaluateur est obligatoire");
         }
         if (evaluation.getScoreTechnique() == null

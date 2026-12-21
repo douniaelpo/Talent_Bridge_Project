@@ -25,9 +25,9 @@ public interface InterviewRepository extends JpaRepository<Interview, Long> {
     boolean existsByApplication_IdAndWorkflowStage_IdAndStatut(
             Long applicationId, Long workflowStageId, InterviewStatut statut);
 
-    @Query("SELECT COUNT(i) > 0 FROM Interview i WHERE i.organisationId = :organisationId AND i.evaluateurId = :evaluateurId AND i.scheduledStart = :date AND i.statut = :statut AND i.horaireInterview < :horaireFin AND i.horaireFin > :horaireDebut AND (:interviewId IS NULL OR i.id <> :interviewId)")
+    @Query("SELECT COUNT(i) > 0 FROM Interview i WHERE i.organisation.id = :organisationId AND i.evaluateur.id = :evaluateurId AND i.scheduledStart = :date AND i.statut = :statut AND i.horaireInterview < :horaireFin AND i.horaireFin > :horaireDebut AND (:interviewId IS NULL OR i.id <> :interviewId)")
     boolean existeConflitEvaluateur(@Param("organisationId") Long organisationId, @Param("evaluateurId") Long evaluateurId, @Param("date") LocalDate date, @Param("statut") InterviewStatut statut, @Param("horaireDebut") LocalTime horaireDebut, @Param("horaireFin") LocalTime horaireFin, @Param("interviewId") Long interviewId);
 
-    @Query("SELECT COUNT(i) > 0 FROM Interview i WHERE i.organisationId = :organisationId AND i.application.candidatId = :candidatId AND i.scheduledStart = :date AND i.statut = :statut AND i.horaireInterview < :horaireFin AND i.horaireFin > :horaireDebut AND (:interviewId IS NULL OR i.id <> :interviewId)")
+    @Query("SELECT COUNT(i) > 0 FROM Interview i WHERE i.organisation.id = :organisationId AND i.application.candidat.id = :candidatId AND i.scheduledStart = :date AND i.statut = :statut AND i.horaireInterview < :horaireFin AND i.horaireFin > :horaireDebut AND (:interviewId IS NULL OR i.id <> :interviewId)")
     boolean existeConflitCandidat(@Param("organisationId") Long organisationId, @Param("candidatId") Long candidatId, @Param("date") LocalDate date, @Param("statut") InterviewStatut statut, @Param("horaireDebut") LocalTime horaireDebut, @Param("horaireFin") LocalTime horaireFin, @Param("interviewId") Long interviewId);
 }

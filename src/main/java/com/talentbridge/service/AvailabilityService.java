@@ -2,6 +2,7 @@
 package com.talentbridge.service;
 
 import com.talentbridge.entity.Availability;
+import com.talentbridge.entity.Utilisateur;
 import com.talentbridge.enums.AvailabilityOwnerType;
 import com.talentbridge.exception.ObjectNotFound;
 import com.talentbridge.exception.ParameterNotFound;
@@ -48,8 +49,7 @@ public class AvailabilityService {
 
         verifierDisponibilite(nouvellesInformations);
 
-        if (!organisationId.equals(nouvellesInformations.getOrganisationId()) ||
-                !availability.getOwnerId().equals(nouvellesInformations.getOwnerId()) ||
+        if (!availability.getOwner().getId().equals(nouvellesInformations.getOwner().getId()) ||
                 availability.getOwnerType() != nouvellesInformations.getOwnerType()) {
             throw new ActionNotAllowed("L'organisation et le propriétaire d'une disponibilité ne peuvent pas être modifiés");
         }//the owner id and typw given shouldn't be different from what we're updating
@@ -65,7 +65,7 @@ public class AvailabilityService {
 
 
     @Transactional
-    public void supprimerDisponibilite(Long availabilityId, Long organisationId) {
+    public void supprimerDisponibilite(Long availabilityId, Long organisationId, Utilisateur owner) {
 
         if (availabilityId == null || availabilityId <= 0 || organisationId == null ||
                 organisationId <= 0) {
@@ -75,6 +75,10 @@ public class AvailabilityService {
         Availability availability = availabilityRepo.findByIdAndOrganisationId(availabilityId,
                         organisationId)
                 .orElseThrow(() -> new ObjectNotFound("Disponibilité introuvable"));
+
+        if (!availability.getOwner().getId().equals(owner.getId())) {
+            throw new ActionNotAllowed("Vous ne pouvez supprimer que vos propres disponibilites");
+        }
 
         availabilityRepo.delete(availability);
     }
@@ -118,12 +122,12 @@ public class AvailabilityService {
             throw new ParameterNotFound("Les informations de disponibilité sont obligatoires");
         }
 
-        if (availability.getOrganisationId() == null || availability.getOrganisationId() <= 0) {
-            throw new ParameterNotFound("L'id de l'organisation est invalide");
+        if (availability.getOrganisation() == null) {
+            throw new ParameterNotFound("L'organisation est obligatoire");
         }
 
-        if (availability.getOwnerId() == null || availability.getOwnerId() <= 0) {
-            throw new ParameterNotFound("L'id du propriétaire est invalide");
+        if (availability.getOwner() == null) {
+            throw new ParameterNotFound("Le proprietaire est obligatoire");
         }
 
         if (availability.getOwnerType() == null) {

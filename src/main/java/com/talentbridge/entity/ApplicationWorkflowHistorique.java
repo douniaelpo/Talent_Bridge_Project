@@ -1,6 +1,7 @@
 package com.talentbridge.entity;
 
 import com.talentbridge.enums.ApplicationStatut;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -21,8 +22,10 @@ public class ApplicationWorkflowHistorique {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "organisation_id", nullable = false)
-    private Long organisationId;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "organisation_id", nullable = false)
+    @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
+    private Organisation organisation;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "application_id", nullable = false)
@@ -41,8 +44,10 @@ public class ApplicationWorkflowHistorique {
     @Column(name = "statut")
     private ApplicationStatut statut;
 
-    @Column(name = "changed_by")
-    private Long changedBy;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "changed_by")
+    @JsonIgnoreProperties({"hibernateLazyInitializer", "handler", "password"})
+    private Utilisateur changedBy;
 
     @Column(name = "raison")
     private String raison;

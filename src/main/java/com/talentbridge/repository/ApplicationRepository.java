@@ -29,4 +29,6 @@ public interface ApplicationRepository extends JpaRepository<Application, Long> 
     long countByOrganisationIdAndStatut(Long organisationId, ApplicationStatut statut);
 
     boolean existsByIdAndOrganisationId(Long id, Long organisationId);
+
+    boolean existsByCandidat_IdAndOffreVersion_Offer_Id(Long candidatId, Long offerId);
 }

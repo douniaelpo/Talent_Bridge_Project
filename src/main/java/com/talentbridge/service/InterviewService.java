@@ -2,6 +2,8 @@ package com.talentbridge.service;
 
 import com.talentbridge.entity.Application;
 import com.talentbridge.entity.Interview;
+import com.talentbridge.entity.Organisation;
+import com.talentbridge.entity.Utilisateur;
 import com.talentbridge.entity.WorkflowStage;
 import com.talentbridge.enums.ApplicationStatut;
 import com.talentbridge.enums.AvailabilityOwnerType;
@@ -10,9 +12,11 @@ import com.talentbridge.enums.WorkflowStageType;
 import com.talentbridge.exception.ObjectNotFound;
 import com.talentbridge.exception.ParameterNotFound;
 import com.talentbridge.exception.ActionNotAllowed;
+import com.talentbridge.repository.AppartenanceRepository;
 import com.talentbridge.repository.ApplicationRepository;
 import com.talentbridge.repository.AvailabilityRepository;
 import com.talentbridge.repository.InterviewRepository;
+import com.talentbridge.repository.UtilisateurRepository;
 import com.talentbridge.repository.WorkflowStageRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -29,6 +33,8 @@ public class InterviewService {
     private final AvailabilityRepository availabilityRepo;
     private final ApplicationRepository appRepo;
     private final WorkflowStageRepository stageRepo;
+    private final UtilisateurRepository utilisateurRepo;
+    private final AppartenanceRepository appartenanceRepo;
 
 
 
@@ -40,8 +46,10 @@ public class InterviewService {
 
 
         Application application = appRepo.findByIdAndOrganisationId(
-                        interview.getApplication().getId(), interview.getOrganisationId())
+                        interview.getApplication().getId(), interview.getOrganisation().getId())
                 .orElseThrow(() -> new ObjectNotFound("Candidature introuvable"));
+
+        interview.setEvaluateur(chargerEvaluateur(interview.getEvaluateur().getId(), application.getOrganisation()));
 
         WorkflowStage stage = getStage(interview);
         verifierCandidatureEtEtape(application, stage);
@@ -67,8 +75,10 @@ public class InterviewService {
 
         verifierHoraires(nouvellesInformations);
 
-        nouvellesInformations.setOrganisationId(organisationId);
         Application application = interview.getApplication();
+
+        nouvellesInformations.setEvaluateur(chargerEvaluateur(nouvellesInformations.getEvaluateur().getId(),
+                application.getOrganisation()));
 
         WorkflowStage stage = getStage(nouvellesInformations);
         verifierCandidatureEtEtape(application, stage);
@@ -76,8 +86,8 @@ public class InterviewService {
         verifierDisponibiliteEtConflits(application, nouvellesInformations, interviewId);
 
         interview.setWorkflowStage(stage);
-        interview.setEvaluateurId(nouvellesInformations.getEvaluateurId());
-        interview.setRecruteurId(nouvellesInformations.getRecruteurId());
+        interview.setEvaluateur(nouvellesInformations.getEvaluateur());
+        interview.setRecruteur(nouvellesInformations.getRecruteur());
         interview.setScheduledStart(nouvellesInformations.getScheduledStart());
         interview.setHoraireInterview(nouvellesInformations.getHoraireInterview());
         interview.setHoraireFin(nouvellesInformations.getHoraireFin());
@@ -147,7 +157,7 @@ public class InterviewService {
 
 
     private void verifierHoraires(Interview interview) {
-        if (interview.getEvaluateurId() == null) {
+        if (interview.getEvaluateur() == null || interview.getEvaluateur().getId() == null) {
             throw new ParameterNotFound("L'évaluateur est obligatoire");
         }
         if (interview.getScheduledStart() == null || interview.getHoraireInterview() == null
@@ -157,6 +167,21 @@ public class InterviewService {
         if (!interview.getHoraireFin().isAfter(interview.getHoraireInterview())) {
             throw new ParameterNotFound("L'heure de fin doit être après l'heure de début");
         }
+    }
+
+
+
+
+
+
+    private Utilisateur chargerEvaluateur(Long evaluateurId, Organisation organisation) {
+        Utilisateur evaluateur = utilisateurRepo.findById(evaluateurId)
+                .orElseThrow(() -> new ObjectNotFound("Evaluateur introuvable"));
+
+        if (appartenanceRepo.findByUtilisateurAndOrganisationAndActiveTrue(evaluateur, organisation).isEmpty()) {
+            throw new ObjectNotFound("Evaluateur introuvable");
+        }
+        return evaluateur;
     }
 
 
@@ -194,17 +219,18 @@ public class InterviewService {
 
 
     private void verifierDisponibiliteEtConflits(Application application, Interview interview, Long interviewId) {
-        Long organisationId = interview.getOrganisationId();
-        Long evaluateurId = interview.getEvaluateurId();
-        Long candidatId = application.getCandidatId();
+        Long organisationId = application.getOrganisation().getId();
+        Long evaluateurId = interview.getEvaluateur().getId();
+        Long candidatId = application.getCandidat().getId();
+        Long candidatUtilisateurId = application.getCandidat().getUtilisateur().getId();
 
 
         availabilityRepo.verrouillerDisponibilites(organisationId, evaluateurId, AvailabilityOwnerType.EVALUATEUR);
-        availabilityRepo.verrouillerDisponibilites(organisationId, candidatId, AvailabilityOwnerType.CANDIDAT);
+        availabilityRepo.verrouillerDisponibilites(organisationId, candidatUtilisateurId, AvailabilityOwnerType.CANDIDAT);
 
         LocalDateTime debut = LocalDateTime.of(interview.getScheduledStart(), interview.getHoraireInterview());
         LocalDateTime fin = LocalDateTime.of(interview.getScheduledStart(), interview.getHoraireFin());
-        if (!availabilityRepo.estDisponible(organisationId, candidatId, AvailabilityOwnerType.CANDIDAT, debut, fin)) {
+        if (!availabilityRepo.estDisponible(organisationId, candidatUtilisateurId, AvailabilityOwnerType.CANDIDAT, debut, fin)) {
             throw new ActionNotAllowed("Le candidat n'est pas disponible pour cette période");
         }
         if (!availabilityRepo.estDisponible(organisationId, evaluateurId, AvailabilityOwnerType.EVALUATEUR, debut, fin)) {

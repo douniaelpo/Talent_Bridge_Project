@@ -7,6 +7,5 @@ import lombok.Setter;
 @Getter
 @Setter
 public class EtapeSuivanteRequest {
-    private Long changedBy;
     private String raison;
 }

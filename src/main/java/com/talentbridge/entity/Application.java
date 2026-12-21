@@ -2,6 +2,7 @@
 package com.talentbridge.entity;
 
 import com.talentbridge.enums.ApplicationStatut;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -23,14 +24,20 @@ public class Application {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "organisation_id", nullable = false)
-    private Long organisationId;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "organisation_id", nullable = false)
+    @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
+    private Organisation organisation;
 
-    @Column(name = "candidat_id", nullable = false)
-    private Long candidatId;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "candidat_id", nullable = false)
+    @JsonIgnoreProperties({"hibernateLazyInitializer", "handler", "utilisateur", "organisation"})
+    private CandidateProfile candidat;
 
-    @Column(name = "offre_version_id", nullable = false)
-    private Long offreVersionId;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "offre_version_id", nullable = false)
+    @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
+    private JobOfferVersion offreVersion;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "workflow_id", nullable = false)

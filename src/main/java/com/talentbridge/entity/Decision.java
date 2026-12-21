@@ -3,6 +3,7 @@ package com.talentbridge.entity;
 
 import com.talentbridge.entity.Application;
 import com.talentbridge.enums.DecisionType;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -23,15 +24,19 @@ public class Decision {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "organisation_id", nullable = false)
-    private Long organisationId;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "organisation_id", nullable = false)
+    @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
+    private Organisation organisation;
 
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "application_id", nullable = false, unique = true)
     private Application application;
 
-    @Column(name = "decided_by", nullable = false)
-    private Long decidedBy;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "decided_by", nullable = false)
+    @JsonIgnoreProperties({"hibernateLazyInitializer", "handler", "password"})
+    private Utilisateur decidedBy;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "decision_type", nullable = false)

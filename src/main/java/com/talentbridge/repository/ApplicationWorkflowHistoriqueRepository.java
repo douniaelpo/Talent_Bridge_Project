@@ -18,7 +18,7 @@ public interface ApplicationWorkflowHistoriqueRepository extends JpaRepository<A
 
     @Query("SELECT h.newStage.id, h.newStage.nom, h.newStage.ordre, COUNT(DISTINCT h.application.id) " +
             "FROM ApplicationWorkflowHistorique h " +
-            "WHERE h.organisationId = :organisationId " +
+            "WHERE h.organisation.id = :organisationId " +
             "GROUP BY h.newStage.id, h.newStage.nom, h.newStage.ordre " +
             "ORDER BY h.newStage.ordre")
     List<Object[]> statistiquesParEtape(@Param("organisationId") Long organisationId);

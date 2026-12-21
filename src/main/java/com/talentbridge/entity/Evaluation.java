@@ -4,6 +4,7 @@ package com.talentbridge.entity;
 import com.talentbridge.entity.Application;
 import com.talentbridge.entity.WorkflowStage;
 import com.talentbridge.enums.Recommendation;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -27,8 +28,10 @@ public class Evaluation {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "organisation_id", nullable = false)
-    private Long organisationId;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "organisation_id", nullable = false)
+    @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
+    private Organisation organisation;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "application_id", nullable = false)
@@ -38,8 +41,10 @@ public class Evaluation {
     @JoinColumn(name = "workflow_stage_id", nullable = false)
     private WorkflowStage workflowStage;
 
-    @Column(name = "evaluateur_id", nullable = false)
-    private Long evaluateurId;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "evaluateur_id", nullable = false)
+    @JsonIgnoreProperties({"hibernateLazyInitializer", "handler", "password"})
+    private Utilisateur evaluateur;
 
     @Column(nullable = false)
     private Double scoreTechnique;

@@ -2,6 +2,7 @@ package com.talentbridge.service;
 
 import com.talentbridge.entity.Application;
 import com.talentbridge.entity.ApplicationWorkflowHistorique;
+import com.talentbridge.entity.Utilisateur;
 import com.talentbridge.entity.WorkflowStage;
 import com.talentbridge.exception.ParameterNotFound;
 import com.talentbridge.repository.ApplicationWorkflowHistoriqueRepository;
@@ -24,7 +25,7 @@ public class ApplicationWorkflowHistoriqueService {
     public ApplicationWorkflowHistorique enregistrerChangementEtape(Application application,
                                                                     WorkflowStage previousStage,
                                                                     WorkflowStage newStage,
-                                                                    Long changedBy,String raison) {
+                                                                    Utilisateur changedBy,String raison) {
         return enregistrer(application, previousStage, newStage, changedBy, raison);
 
 
@@ -39,7 +40,7 @@ public class ApplicationWorkflowHistoriqueService {
 
     @Transactional
     public ApplicationWorkflowHistorique enregistrerDecision(Application application,
-                                                             Long decidedBy,String raison) {
+                                                             Utilisateur decidedBy,String raison) {
 
 
         return enregistrer(application, application.getCurrentStage(),application.getCurrentStage(),
@@ -58,13 +59,13 @@ public class ApplicationWorkflowHistoriqueService {
 
     private ApplicationWorkflowHistorique enregistrer(Application application,
                                                       WorkflowStage previousStage,WorkflowStage newStage,
-                                                      Long changedBy,String raison) {
+                                                      Utilisateur changedBy,String raison) {
         if (raison == null || raison.isBlank()) {
             throw new ParameterNotFound("La raison est obligatoire");
         }
 
         ApplicationWorkflowHistorique historique = new ApplicationWorkflowHistorique();
-        historique.setOrganisationId(application.getOrganisationId());
+        historique.setOrganisation(application.getOrganisation());
         historique.setApplication(application);
         historique.setPreviousStage(previousStage);
         historique.setNewStage(newStage);

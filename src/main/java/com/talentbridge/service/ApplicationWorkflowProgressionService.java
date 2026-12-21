@@ -2,6 +2,7 @@
 package com.talentbridge.service;
 
 import com.talentbridge.entity.Application;
+import com.talentbridge.entity.Utilisateur;
 import com.talentbridge.entity.WorkflowStage;
 import com.talentbridge.enums.ApplicationStatut;
 import com.talentbridge.enums.InterviewStatut;
@@ -35,7 +36,7 @@ public class ApplicationWorkflowProgressionService {
 
     @Transactional
     public Application passerEtapeSuivante(Long applicationId, Long organisationId,
-                                           Long changedBy, String raison) {
+                                           Utilisateur changedBy, String raison) {
 
         if (applicationId == null || applicationId <= 0) {
             throw new ParameterNotFound("L'id de la candidature est invalide");
@@ -45,7 +46,7 @@ public class ApplicationWorkflowProgressionService {
             throw new ParameterNotFound("L'id de l'organisation est invalide");
         }
 
-        if (changedBy == null || changedBy <= 0) {
+        if (changedBy == null) {
             throw new ParameterNotFound("L'id de l'utilisateur est invalide");
         }
 

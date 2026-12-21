@@ -2,14 +2,19 @@ package com.talentbridge.controller;
 
 
 import com.talentbridge.dto.InterviewRequest;
+import com.talentbridge.entity.Appartenance;
 import com.talentbridge.entity.Application;
 import com.talentbridge.entity.Interview;
+import com.talentbridge.entity.Utilisateur;
 import com.talentbridge.entity.WorkflowStage;
 import com.talentbridge.service.InterviewService;
+import com.talentbridge.service.UtilisateurConnecte;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+
+import static com.talentbridge.service.UtilisateurConnecte.*;
 
 
 @RequiredArgsConstructor
@@ -18,58 +23,71 @@ import java.util.List;
 @RequestMapping("/talentbridge/interviews")
 public class InterviewController {
     private final InterviewService interviewService;
+    private final UtilisateurConnecte utilisateurConnecte;
 
     @PostMapping
-    public Interview programmerInterview(@RequestParam Long organisationId,
-                                         @RequestBody InterviewRequest request) {
-        return interviewService.programmerInterview(creerInterview(organisationId, request));
+    public Interview programmerInterview(@RequestBody InterviewRequest request) {
+        Appartenance appartenance = utilisateurConnecte.getAppartenance(RECRUTEUR, MANAGER);
+        return interviewService.programmerInterview(creerInterview(appartenance, request));
     }
 
     @PutMapping("/{interviewId}")
-    public Interview modifierInterview(@RequestParam Long organisationId, @PathVariable Long interviewId,
-                                       @RequestBody InterviewRequest request) {
-        return interviewService.modifierInterview(interviewId, organisationId, creerInterview(organisationId, request));
+    public Interview modifierInterview(@PathVariable Long interviewId, @RequestBody InterviewRequest request) {
+        Appartenance appartenance = utilisateurConnecte.getAppartenance(RECRUTEUR, MANAGER);
+        return interviewService.modifierInterview(interviewId, appartenance.getOrganisation().getId(),
+                creerInterview(appartenance, request));
     }
 
     @PutMapping("/{interviewId}/annuler")
-    public Interview annulerInterview(@RequestParam Long organisationId, @PathVariable Long interviewId) {
+    public Interview annulerInterview(@PathVariable Long interviewId) {
+        Long organisationId = utilisateurConnecte.getAppartenance(RECRUTEUR, MANAGER).getOrganisation().getId();
         return interviewService.annulerInterview(interviewId, organisationId);
     }
 
     @PutMapping("/{interviewId}/terminer")
-    public Interview terminerInterview(@RequestParam Long organisationId, @PathVariable Long interviewId) {
+    public Interview terminerInterview(@PathVariable Long interviewId) {
+        Long organisationId = utilisateurConnecte.getAppartenance(RECRUTEUR, MANAGER, EVALUATEUR)
+                .getOrganisation().getId();
         return interviewService.terminerInterview(interviewId, organisationId);
     }
 
     @GetMapping("/{interviewId}")
-    public Interview getInterviewById(@RequestParam Long organisationId, @PathVariable Long interviewId) {
+    public Interview getInterviewById(@PathVariable Long interviewId) {
+        Long organisationId = utilisateurConnecte.getAppartenance(RECRUTEUR, MANAGER, EVALUATEUR)
+                .getOrganisation().getId();
         return interviewService.getInterviewById(interviewId, organisationId);
     }
 
     @GetMapping
-    public List<Interview> getAllInterviews(@RequestParam Long organisationId) {
+    public List<Interview> getAllInterviews() {
+        Long organisationId = utilisateurConnecte.getAppartenance(RECRUTEUR, MANAGER, EVALUATEUR)
+                .getOrganisation().getId();
         return interviewService.getAllInterviews(organisationId);
     }
 
     @GetMapping("/application/{applicationId}")
-    public List<Interview> getInterviewsByApplication(@RequestParam Long organisationId,
-                                                      @PathVariable Long applicationId) {
+    public List<Interview> getInterviewsByApplication(@PathVariable Long applicationId) {
+        Long organisationId = utilisateurConnecte.getAppartenance(RECRUTEUR, MANAGER, EVALUATEUR)
+                .getOrganisation().getId();
         return interviewService.getInterviewsByApplicationId(applicationId, organisationId);
     }
 
-    private Interview creerInterview(Long organisationId, InterviewRequest request) {
+    private Interview creerInterview(Appartenance appartenance, InterviewRequest request) {
         Application application = new Application();
         application.setId(request.getApplicationId());
 
         WorkflowStage stage = new WorkflowStage();
         stage.setId(request.getWorkflowStageId());
 
+        Utilisateur evaluateur = new Utilisateur();
+        evaluateur.setId(request.getEvaluateurId());
+
         Interview interview = new Interview();
-        interview.setOrganisationId(organisationId);
+        interview.setOrganisation(appartenance.getOrganisation());
         interview.setApplication(application);
         interview.setWorkflowStage(stage);
-        interview.setEvaluateurId(request.getEvaluateurId());
-        interview.setRecruteurId(request.getRecruteurId());
+        interview.setEvaluateur(evaluateur);
+        interview.setRecruteur(appartenance.getUtilisateur());
         interview.setScheduledStart(request.getDate());
         interview.setHoraireInterview(request.getHoraireInterview());
         interview.setHoraireFin(request.getHoraireFin());
