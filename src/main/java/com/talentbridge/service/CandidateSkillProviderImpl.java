@@ -1,65 +1,59 @@
-/*
 package com.talentbridge.service;
 
 import com.talentbridge.dto.CandidateSkillData;
-import com.talentbridge.entity.CandidateCompetences;
 import com.talentbridge.entity.CandidateProfile;
 import com.talentbridge.enums.ProficiencyLevel;
 import com.talentbridge.exception.BusinessRuleException;
 import com.talentbridge.exception.ResourceNotFoundException;
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceContext;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
+import java.text.Normalizer;
 import java.util.List;
-
-// The only class of my module that touches member 1's code (CandidateCompetencesService / CandidateProfile)
+import java.util.Locale;
 
 @Service
 public class CandidateSkillProviderImpl implements CandidateSkillProvider {
 
-    @PersistenceContext
-    private EntityManager entityManager;
+    private final CandidateService candidateService;
+    private final CompetenceCandidatService competenceService;
 
-    private final CandidateCompetencesService candidateCompetencesService;
-
-    public CandidateSkillProviderImpl(CandidateCompetencesService candidateCompetencesService) {
-        this.candidateCompetencesService = candidateCompetencesService;
+    public CandidateSkillProviderImpl(CandidateService candidateService,
+                                      CompetenceCandidatService competenceService) {
+        this.candidateService = candidateService;
+        this.competenceService = competenceService;
     }
 
     @Override
-    public List<CandidateSkillData> getCandidateSkills(Long candidateId) {
+    public List<CandidateSkillData> getCandidateSkills(Long candidateId, Long organisationId) {
 
-        CandidateProfile profil = entityManager.find(CandidateProfile.class, candidateId);
+        CandidateProfile profile = candidateService.findById(candidateId);
 
-        if (profil == null) {
+        if (!profile.getOrganisation().getId().equals(organisationId)) {
             throw new ResourceNotFoundException("Candidate not found");
         }
 
-        List<CandidateSkillData> result = new ArrayList<>();
-
-        for (CandidateCompetences c : candidateCompetencesService.chercherParCandidat(profil)) {
-            result.add(new CandidateSkillData(
-                    c.getCompetenceId(),
-                    toLevel(c.getNiveau()),
-                    c.getAnneeExperience()
-            ));
-        }
-
-        return result;
+        return competenceService.findByCandidateProfile(profile)
+                .stream()
+                .map(c -> new CandidateSkillData(
+                        c.getCompetenceId(),
+                        toLevel(c.getNiveau()),
+                        c.getAnneeExperience()))
+                .toList();
     }
 
-    // member 1 stores the level as a String : this is the ONLY place to change once the team agrees on the level values
     private ProficiencyLevel toLevel(String niveau) {
 
-        try {
-            return ProficiencyLevel.valueOf(niveau.trim().toUpperCase());
-        } catch (IllegalArgumentException | NullPointerException e) {
-            throw new BusinessRuleException("Unknown proficiency level : " + niveau);
-        }
+        String value = niveau == null ? "" : Normalizer.normalize(niveau, Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "")
+                .trim()
+                .toUpperCase(Locale.ROOT);
+
+        return switch (value) {
+            case "BEGINNER", "DEBUTANT" -> ProficiencyLevel.BEGINNER;
+            case "INTERMEDIATE", "INTERMEDIAIRE" -> ProficiencyLevel.INTERMEDIATE;
+            case "ADVANCED", "AVANCE" -> ProficiencyLevel.ADVANCED;
+            case "EXPERT" -> ProficiencyLevel.EXPERT;
+            default -> throw new BusinessRuleException("Unknown proficiency level: " + niveau);
+        };
     }
 }
-
-
- */

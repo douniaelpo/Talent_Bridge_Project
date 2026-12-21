@@ -1,6 +1,5 @@
 package com.talentbridge.repository;
 
-
 import com.talentbridge.entity.Skill;
 import com.talentbridge.enums.SkillType;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -14,6 +13,8 @@ public interface SkillRepository
     List<Skill> findByType(SkillType type);
 
     List<Skill> findByCategoryId(Long categoryId);
+
+    boolean existsByCategoryId(Long categoryId);
 
     Optional<Skill> findByNameIgnoreCase(String name);
 

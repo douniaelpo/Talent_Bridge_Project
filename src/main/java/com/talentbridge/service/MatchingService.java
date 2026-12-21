@@ -39,8 +39,6 @@ public class MatchingService {
         this.candidateSkillProvider = candidateSkillProvider;
     }
 
-    // ---------------- matching criteria (configurable + versioned) ----------------
-
     @Transactional
     public MatchingCriteriaVersion createCriteria(
             MatchingCriteriaRequest request,
@@ -64,12 +62,10 @@ public class MatchingService {
     @Transactional
     public MatchingCriteriaVersion createNewCriteriaVersion(
             Long criteriaId,
-            MatchingCriteriaRequest request) {
+            MatchingCriteriaRequest request,
+            Long organizationId) {
 
-        MatchingCriteria criteria = criteriaRepository.findById(criteriaId)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException("Matching criteria not found")
-                );
+        MatchingCriteria criteria = getCriteria(criteriaId, organizationId);
 
         int newVersionNumber = criteria.getCurrentVersionNumber() + 1;
 
@@ -83,14 +79,21 @@ public class MatchingService {
         return version;
     }
 
-    public List<MatchingCriteriaVersion> getCriteriaVersions(Long criteriaId) {
+    public List<MatchingCriteriaVersion> getCriteriaVersions(Long criteriaId, Long organizationId) {
 
-        if (!criteriaRepository.existsById(criteriaId)) {
-            throw new ResourceNotFoundException("Matching criteria not found");
-        }
+        getCriteria(criteriaId, organizationId);
 
         return criteriaVersionRepository
                 .findByCriteriaIdOrderByVersionNumberDesc(criteriaId);
+    }
+
+    private MatchingCriteria getCriteria(Long criteriaId, Long organizationId) {
+
+        return criteriaRepository.findById(criteriaId)
+                .filter(c -> c.getOrganizationId().equals(organizationId))
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Matching criteria not found")
+                );
     }
 
     private MatchingCriteriaVersion saveVersion(
@@ -108,9 +111,6 @@ public class MatchingService {
         return criteriaVersionRepository.save(version);
     }
 
-    // ---------------- score calculation ----------------
-
-    // earned points = weight x min(1, candidate level / required level)
     public double calculateSkillScore(
             double weight,
             int candidateLevel,
@@ -134,20 +134,23 @@ public class MatchingService {
     public MatchingResultResponse calculate(
             Long candidateId,
             Long offerVersionId,
-            Long criteriaVersionId) {
+            Long criteriaVersionId,
+            Long organizationId) {
 
         JobOfferVersion offerVersion = offerVersionRepository.findById(offerVersionId)
+                .filter(v -> v.getOffer().getOrganizationId().equals(organizationId))
                 .orElseThrow(() ->
                         new ResourceNotFoundException("Offer version not found")
                 );
 
         MatchingCriteriaVersion criteriaVersion = criteriaVersionRepository.findById(criteriaVersionId)
+                .filter(v -> v.getCriteria().getOrganizationId().equals(organizationId))
                 .orElseThrow(() ->
                         new ResourceNotFoundException("Criteria version not found")
                 );
 
         List<RequiredCompetency> required =
-                competencyRepository.findByOfferVersionId(offerVersionId);
+                competencyRepository.findByOfferVersionIdOrderByIdAsc(offerVersionId);
 
         if (required.isEmpty()) {
             throw new BusinessRuleException(
@@ -155,10 +158,9 @@ public class MatchingService {
             );
         }
 
-        // candidate skills by skill id (if the same skill appears twice, the best level is kept)
         Map<Long, CandidateSkillData> candidateSkills = new TreeMap<>();
 
-        for (CandidateSkillData data : candidateSkillProvider.getCandidateSkills(candidateId)) {
+        for (CandidateSkillData data : candidateSkillProvider.getCandidateSkills(candidateId, organizationId)) {
             candidateSkills.merge(
                     data.getSkillId(),
                     data,
@@ -189,7 +191,7 @@ public class MatchingService {
                     missingMandatory = true;
                 }
             } else {
-                // BEGINNER = 1 ... EXPERT = 4
+
                 earned = calculateSkillScore(
                         weight,
                         candidateSkill.getLevel().ordinal() + 1,
@@ -213,14 +215,13 @@ public class MatchingService {
             ));
         }
 
-        // score on 100 so that it does not depend on the sum of the weights
         double totalScore = maxTotal > 0
                 ? Math.round(earnedTotal / maxTotal * 10000.0) / 100.0
                 : 0.0;
 
         MatchingResult result = new MatchingResult();
 
-        result.setOrganizationId(offerVersion.getOffer().getOrganizationId());
+        result.setOrganizationId(organizationId);
         result.setCandidateId(candidateId);
         result.setOfferVersion(offerVersion);
         result.setCriteriaVersion(criteriaVersion);
@@ -246,11 +247,14 @@ public class MatchingService {
         return String.join(";", parts);
     }
 
-    // ---------------- results ----------------
-
-    // sorted by best score : used to compare the candidates of one offer version
     @Transactional(readOnly = true)
-    public List<MatchingResultResponse> getResultsByOfferVersion(Long offerVersionId) {
+    public List<MatchingResultResponse> getResultsByOfferVersion(Long offerVersionId, Long organizationId) {
+
+        offerVersionRepository.findById(offerVersionId)
+                .filter(v -> v.getOffer().getOrganizationId().equals(organizationId))
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Offer version not found")
+                );
 
         return resultRepository
                 .findByOfferVersionIdOrderByTotalScoreDesc(offerVersionId)
@@ -260,10 +264,10 @@ public class MatchingService {
     }
 
     @Transactional(readOnly = true)
-    public List<MatchingResultResponse> getResultsByCandidate(Long candidateId) {
+    public List<MatchingResultResponse> getResultsByCandidate(Long candidateId, Long organizationId) {
 
         return resultRepository
-                .findByCandidateId(candidateId)
+                .findByCandidateIdAndOrganizationId(candidateId, organizationId)
                 .stream()
                 .map(this::toResponse)
                 .toList();
