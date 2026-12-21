@@ -31,7 +31,7 @@ public class TalentBridgeUserDetailsService implements UserDetailsService {
         List<SimpleGrantedAuthority> authorities = appartenances.findByUtilisateur(utilisateur)
                 .stream()
                 .filter(Appartenance::isActive)
-                .map(a -> new SimpleGrantedAuthority("ROLE_" + a.getRole().getNomRole()))
+                .map(a -> new SimpleGrantedAuthority("ROLE_" + a.getRole().name()))
                 .toList();
 
         return User.withUsername(utilisateur.getEmail())

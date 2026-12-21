@@ -1,8 +1,9 @@
 package com.talentbridge.controller.web;
 
+import com.talentbridge.enums.RoleType;
 import com.talentbridge.entity.Appartenance;
 import com.talentbridge.entity.JobOfferVersion;
-import com.talentbridge.exception.ObjectNotFound;
+import com.talentbridge.exception.ResourceNotFoundException;
 import com.talentbridge.service.ApplicationService;
 import com.talentbridge.service.JobOfferService;
 import com.talentbridge.service.UtilisateurConnecte;
@@ -43,7 +44,7 @@ public class OffreWebController {
         }
 
         if (offre == null) {
-            throw new ObjectNotFound("Offre introuvable");
+            throw new ResourceNotFoundException("Offre introuvable");
         }
 
         model.addAttribute("offre", offre);
@@ -55,7 +56,7 @@ public class OffreWebController {
     @PostMapping("/{versionId}/postuler")
     public String postuler(@PathVariable Long versionId, @RequestParam(required = false) String source,
                            RedirectAttributes redirect) {
-        Appartenance appartenance = utilisateurConnecte.getAppartenance(UtilisateurConnecte.CANDIDAT);
+        Appartenance appartenance = utilisateurConnecte.getAppartenance(RoleType.CANDIDATE);
 
         try {
             applicationService.createApplication(appartenance.getUtilisateur(), versionId, source);

@@ -4,7 +4,6 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotNull;
 import lombok.*;
 
-// name is only used when the criteria is created, a new version only needs the multipliers
 @Getter
 @Setter
 @NoArgsConstructor

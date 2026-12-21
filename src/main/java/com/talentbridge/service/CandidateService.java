@@ -5,7 +5,6 @@ import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.talentbridge.entity.CandidateProfile;
-import com.talentbridge.entity.Organisation;
 import com.talentbridge.entity.Utilisateur;
 import com.talentbridge.exception.ResourceNotFoundException;
 import com.talentbridge.repository.CandidateProfileRepository;
@@ -30,9 +29,6 @@ public class CandidateService {
         return repository.findByUtilisateur(utilisateur);
     }
 
-    public List<CandidateProfile> findByOrganisation(Organisation organisation) {
-        return repository.findByOrganisation(organisation);
-    }
 
     public CandidateProfile save(CandidateProfile profile) { return repository.save(profile); }
 

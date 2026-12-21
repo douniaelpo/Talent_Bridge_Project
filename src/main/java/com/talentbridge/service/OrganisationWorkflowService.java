@@ -5,9 +5,8 @@ import com.talentbridge.entity.Organisation;
 import com.talentbridge.entity.OrganisationWorkflow;
 import com.talentbridge.entity.WorkflowStage;
 import com.talentbridge.enums.WorkflowStageType;
-import com.talentbridge.exception.ObjectNotFound;
-import com.talentbridge.exception.ParameterNotFound;
-import com.talentbridge.exception.ActionNotAllowed;
+import com.talentbridge.exception.ResourceNotFoundException;
+import com.talentbridge.exception.BusinessRuleException;
 import com.talentbridge.repository.OrganisationRepository;
 import com.talentbridge.repository.OrganisationWorkflowRepository;
 import com.talentbridge.repository.WorkflowStageRepository;
@@ -29,11 +28,11 @@ public class OrganisationWorkflowService {
     public OrganisationWorkflow creerWorkflow(Long organisationId, String nom, String description) {
 
         if (organisationId == null || organisationId <= 0 || nom == null || nom.isBlank()) {
-            throw new ParameterNotFound("Les informations du workflow sont invalides");
+            throw new BusinessRuleException("Les informations du workflow sont invalides");
         }
 
         Organisation organisation = organisationRepo.findById(organisationId)
-                .orElseThrow(() -> new ObjectNotFound("Organisation introuvable"));
+                .orElseThrow(() -> new ResourceNotFoundException("Organisation introuvable"));
 
         List<OrganisationWorkflow> workflows = workflowRepo.findByOrganisationId(organisationId);
 
@@ -62,11 +61,11 @@ public class OrganisationWorkflowService {
     public OrganisationWorkflow getWorkflowById(Long workflowId, Long organisationId) {
 
         if (workflowId == null || workflowId <= 0 || organisationId == null || organisationId <= 0) {
-            throw new ParameterNotFound("Les identifiants du workflow sont invalides");
+            throw new BusinessRuleException("Les identifiants du workflow sont invalides");
         }
 
         return workflowRepo.findByIdAndOrganisationId(workflowId, organisationId)
-                .orElseThrow(() -> new ObjectNotFound("Workflow introuvable"));
+                .orElseThrow(() -> new ResourceNotFoundException("Workflow introuvable"));
     }
 
 
@@ -76,7 +75,7 @@ public class OrganisationWorkflowService {
     public List<OrganisationWorkflow> getWorkflowsByOrganisation(Long organisationId) {
 
         if (organisationId == null || organisationId <= 0) {
-            throw new ParameterNotFound("L'id de l'organisation est invalide");
+            throw new BusinessRuleException("L'id de l'organisation est invalide");
         }
 
         return workflowRepo.findByOrganisationId(organisationId);
@@ -91,18 +90,18 @@ public class OrganisationWorkflowService {
         OrganisationWorkflow workflow = getWorkflowById(workflowId, organisationId);
 
         if (workflow.isActive()) {
-            throw new ActionNotAllowed("Impossible de modifier un workflow actif");
+            throw new BusinessRuleException("Impossible de modifier un workflow actif");
         }
 
         if (nom == null || nom.isBlank() || stageType == null || ordre == null || ordre <= 0) {
-            throw new ParameterNotFound("Les informations de l'étape sont invalides");
+            throw new BusinessRuleException("Les informations de l'étape sont invalides");
         }
 
         List<WorkflowStage> stages = stageRepo.findByWorkflow_IdOrderByOrdreAsc(workflowId);
 
         for (WorkflowStage stage : stages) {
             if (stage.getOrdre().equals(ordre)) {
-                throw new ActionNotAllowed("Une étape existe déjà avec cet ordre");
+                throw new BusinessRuleException("Une étape existe déjà avec cet ordre");
             }
         }
 
@@ -125,13 +124,12 @@ public class OrganisationWorkflowService {
         OrganisationWorkflow workflow = getWorkflowById(workflowId, organisationId);
 
         if (stageRepo.findByWorkflow_IdOrderByOrdreAsc(workflowId).isEmpty()) {
-            throw new ActionNotAllowed("Impossible d'activer un workflow sans étapes");
+            throw new BusinessRuleException("Impossible d'activer un workflow sans étapes");
         }
 
         List<OrganisationWorkflow> workflows = workflowRepo.findByOrganisationId(organisationId);
 
         for (OrganisationWorkflow autreWorkflow : workflows) {
-            //all other workflows get deactivated
             if (autreWorkflow.isActive() && !autreWorkflow.getId().equals(workflowId)) {
                 autreWorkflow.setActive(false);
                 workflowRepo.save(autreWorkflow);

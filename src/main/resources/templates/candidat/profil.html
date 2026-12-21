@@ -42,7 +42,6 @@
 
             <div th:if="${profilExiste}">
 
-                <!-- experiences -->
                 <h2>Experiences</h2>
                 <table>
                     <tr><th>Poste</th><th>Entreprise</th><th>Debut</th><th>Fin</th><th></th></tr>
@@ -70,7 +69,6 @@
                     <button type="submit" class="btn">Ajouter l'experience</button>
                 </form>
 
-                <!-- formations -->
                 <h2>Formations</h2>
                 <table>
                     <tr><th>Diplome</th><th>Etablissement</th><th>Domaine</th><th>Debut</th><th>Fin</th><th></th></tr>
@@ -102,12 +100,11 @@
                     <button type="submit" class="btn">Ajouter la formation</button>
                 </form>
 
-                <!-- competences -->
                 <h2>Competences</h2>
                 <table>
                     <tr><th>Competence</th><th>Niveau</th><th>Annees d'experience</th><th></th></tr>
                     <tr th:each="c : ${competences}">
-                        <td><span th:each="s : ${skills}" th:if="${s.id == c.competenceId}" th:text="${s.name}"></span></td>
+                        <td th:text="${c.competence.name}"></td>
                         <td th:text="${c.niveau}"></td>
                         <td th:text="${c.anneeExperience}"></td>
                         <td>
@@ -123,7 +120,7 @@
                     <div class="ligne-form">
                         <div>
                             <label>Competence</label>
-                            <select th:field="*{competenceId}" required>
+                            <select name="skillId" required>
                                 <option value="">-- choisir --</option>
                                 <option th:each="s : ${skills}" th:value="${s.id}" th:text="${s.name}"></option>
                             </select>
@@ -142,7 +139,6 @@
                     <button type="submit" class="btn">Ajouter la competence</button>
                 </form>
 
-                <!-- langues -->
                 <h2>Langues</h2>
                 <table>
                     <tr><th>Langue</th><th>Niveau</th><th></th></tr>
@@ -173,7 +169,6 @@
                     <button type="submit" class="btn">Ajouter la langue</button>
                 </form>
 
-                <!-- cv -->
                 <h2>Mon CV</h2>
                 <ul>
                     <li th:each="cv : ${cvs}">

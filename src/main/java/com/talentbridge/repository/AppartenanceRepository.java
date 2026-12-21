@@ -14,6 +14,7 @@ public interface AppartenanceRepository extends JpaRepository<Appartenance, Long
     List<Appartenance> findByUtilisateurAndActiveTrue(Utilisateur utilisateur);
     List<Appartenance> findByOrganisation(Organisation organisation);
 
+    Optional<Appartenance> findByUtilisateurAndOrganisation(Utilisateur utilisateur, Organisation organisation);
     Optional<Appartenance> findByUtilisateurAndOrganisationAndActiveTrue(
             Utilisateur utilisateur,
             Organisation organisation

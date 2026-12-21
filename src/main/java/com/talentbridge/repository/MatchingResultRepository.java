@@ -6,7 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.List;
 
 public interface MatchingResultRepository extends JpaRepository<MatchingResult, Long> {
-    List<MatchingResult> findByCandidateIdAndOrganizationId(Long candidateId, Long organizationId);
+    List<MatchingResult> findByCandidatIdAndOrganisationId(Long candidatId, Long organisationId);
 
     List<MatchingResult> findByOfferVersionIdOrderByTotalScoreDesc(Long offerVersionId);
 }

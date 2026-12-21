@@ -8,7 +8,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import static com.talentbridge.service.UtilisateurConnecte.*;
+import static com.talentbridge.enums.RoleType.*;
 
 @Controller
 @RequiredArgsConstructor
@@ -22,7 +22,7 @@ public class RecruteurEntretienWebController {
 
     @GetMapping
     public String liste(Model model) {
-        Long organisationId = utilisateurConnecte.getAppartenance(RECRUTEUR, MANAGER, ADMIN).getOrganisation().getId();
+        Long organisationId = utilisateurConnecte.getAppartenance(RECRUITER, COMPANY_MANAGER).getOrganisation().getId();
         model.addAttribute("entretiens", interviewService.getAllInterviews(organisationId));
         return "recruteur/entretiens";
     }
@@ -31,7 +31,7 @@ public class RecruteurEntretienWebController {
 
     @PostMapping("/{id}/annuler")
     public String annuler(@PathVariable Long id, RedirectAttributes redirect) {
-        Long organisationId = utilisateurConnecte.getAppartenance(RECRUTEUR, MANAGER).getOrganisation().getId();
+        Long organisationId = utilisateurConnecte.getAppartenance(RECRUITER, COMPANY_MANAGER).getOrganisation().getId();
 
         try {
             interviewService.annulerInterview(id, organisationId);
@@ -46,7 +46,7 @@ public class RecruteurEntretienWebController {
 
     @PostMapping("/{id}/terminer")
     public String terminer(@PathVariable Long id, RedirectAttributes redirect) {
-        Long organisationId = utilisateurConnecte.getAppartenance(RECRUTEUR, MANAGER).getOrganisation().getId();
+        Long organisationId = utilisateurConnecte.getAppartenance(RECRUITER, COMPANY_MANAGER).getOrganisation().getId();
 
         try {
             interviewService.terminerInterview(id, organisationId);

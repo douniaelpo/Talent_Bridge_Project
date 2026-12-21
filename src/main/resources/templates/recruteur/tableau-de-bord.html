@@ -25,11 +25,12 @@
 
             <h2>Candidatures par etape</h2>
             <table>
-                <tr><th>Ordre</th><th>Etape</th><th>Nombre de candidatures arrivees a cette etape</th></tr>
+                <tr><th>Ordre</th><th>Etape</th><th>Nombre de candidatures arrivees a cette etape</th><th>Taux de passage a l'etape suivante</th></tr>
                 <tr th:each="e : ${stats.statistiquesParEtape}">
                     <td th:text="${e.ordre}"></td>
                     <td th:text="${e.nomEtape}"></td>
                     <td th:text="${e.nombreCandidatures}"></td>
+                    <td th:text="${e.tauxPassage != null} ? ${#numbers.formatDecimal(e.tauxPassage, 1, 1)} + ' %' : '-'"></td>
                 </tr>
             </table>
 
@@ -46,7 +47,7 @@
             <table>
                 <tr><th>Candidat</th><th>Offre</th><th>Etape</th><th>Statut</th><th></th></tr>
                 <tr th:each="c, stat : ${candidatures}" th:if="${stat.index < 10}">
-                    <td th:text="${c.candidat.utilisateur.prenom} + ' ' + ${c.candidat.utilisateur.nom}"></td>
+                    <td th:text="${c.anonymise} ? 'Candidat anonymise' : (${c.candidat.utilisateur.prenom} + ' ' + ${c.candidat.utilisateur.nom})"></td>
                     <td th:text="${c.offreVersion.title}"></td>
                     <td th:text="${c.currentStage.nom}"></td>
                     <td th:class="'statut-' + ${c.statut}" th:text="${c.statut}"></td>

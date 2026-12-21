@@ -21,6 +21,9 @@ public class AccueilController {
         if ("CANDIDATE".equals(role)) {
             return "redirect:/candidat/candidatures";
         }
+        if ("PLATFORM_ADMIN".equals(role)) {
+            return "redirect:/admin/organisations";
+        }
         if ("EVALUATOR".equals(role)) {
             return "redirect:/evaluateur/entretiens";
         }

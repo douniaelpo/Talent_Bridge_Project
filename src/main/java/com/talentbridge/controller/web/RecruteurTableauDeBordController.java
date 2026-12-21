@@ -8,7 +8,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 
-import static com.talentbridge.service.UtilisateurConnecte.*;
+import static com.talentbridge.enums.RoleType.*;
 
 @Controller
 @RequiredArgsConstructor
@@ -22,7 +22,7 @@ public class RecruteurTableauDeBordController {
 
     @GetMapping("/recruteur/tableau-de-bord")
     public String tableauDeBord(Model model) {
-        Long organisationId = utilisateurConnecte.getAppartenance(RECRUTEUR, MANAGER, ADMIN).getOrganisation().getId();
+        Long organisationId = utilisateurConnecte.getAppartenance(RECRUITER, COMPANY_MANAGER).getOrganisation().getId();
 
         model.addAttribute("stats", statistiquesService.getStatistiques(organisationId));
         model.addAttribute("candidatures", applicationService.getAllApplications(organisationId));

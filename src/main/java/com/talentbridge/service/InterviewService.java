@@ -1,6 +1,8 @@
 package com.talentbridge.service;
 
+import com.talentbridge.dto.CreneauDTO;
 import com.talentbridge.entity.Appartenance;
+import com.talentbridge.entity.Availability;
 import com.talentbridge.entity.Application;
 import com.talentbridge.entity.Interview;
 import com.talentbridge.entity.Organisation;
@@ -8,11 +10,11 @@ import com.talentbridge.entity.Utilisateur;
 import com.talentbridge.entity.WorkflowStage;
 import com.talentbridge.enums.ApplicationStatut;
 import com.talentbridge.enums.AvailabilityOwnerType;
+import com.talentbridge.enums.RoleType;
 import com.talentbridge.enums.InterviewStatut;
 import com.talentbridge.enums.WorkflowStageType;
-import com.talentbridge.exception.ObjectNotFound;
-import com.talentbridge.exception.ParameterNotFound;
-import com.talentbridge.exception.ActionNotAllowed;
+import com.talentbridge.exception.ResourceNotFoundException;
+import com.talentbridge.exception.BusinessRuleException;
 import com.talentbridge.repository.AppartenanceRepository;
 import com.talentbridge.repository.ApplicationRepository;
 import com.talentbridge.repository.AvailabilityRepository;
@@ -49,7 +51,7 @@ public class InterviewService {
 
         Application application = appRepo.findByIdAndOrganisationId(
                         interview.getApplication().getId(), interview.getOrganisation().getId())
-                .orElseThrow(() -> new ObjectNotFound("Candidature introuvable"));
+                .orElseThrow(() -> new ResourceNotFoundException("Candidature introuvable"));
 
         interview.setEvaluateur(chargerEvaluateur(interview.getEvaluateur().getId(), application.getOrganisation()));
 
@@ -71,7 +73,7 @@ public class InterviewService {
         Interview interview = getInterviewById(interviewId, organisationId);
 
         if (interview.getStatut() != InterviewStatut.SCHEDULED) {
-            throw new ActionNotAllowed("Seuls les entretiens programmés peuvent être modifiés");
+            throw new BusinessRuleException("Seuls les entretiens programmés peuvent être modifiés");
         }
 
 
@@ -125,7 +127,7 @@ public class InterviewService {
 
     public Interview getInterviewById(Long interviewId, Long organisationId) {
         return interviewRepo.findByIdAndOrganisationId(interviewId, organisationId)
-                .orElseThrow(() -> new ObjectNotFound("Entretien introuvable"));
+                .orElseThrow(() -> new ResourceNotFoundException("Entretien introuvable"));
     }
 
 
@@ -148,7 +150,7 @@ public class InterviewService {
     private Interview changerStatut(Long interviewId, Long organisationId, InterviewStatut nouveauStatut) {
         Interview interview = getInterviewById(interviewId, organisationId);
         if (interview.getStatut() != InterviewStatut.SCHEDULED) {
-            throw new ActionNotAllowed("Seuls les entretiens programmés peuvent être annulés ou terminés");
+            throw new BusinessRuleException("Seuls les entretiens programmés peuvent être annulés ou terminés");
         }
         interview.setStatut(nouveauStatut);
         return interviewRepo.save(interview);
@@ -160,14 +162,14 @@ public class InterviewService {
 
     private void verifierHoraires(Interview interview) {
         if (interview.getEvaluateur() == null || interview.getEvaluateur().getId() == null) {
-            throw new ParameterNotFound("L'évaluateur est obligatoire");
+            throw new BusinessRuleException("L'évaluateur est obligatoire");
         }
         if (interview.getScheduledStart() == null || interview.getHoraireInterview() == null
                 || interview.getHoraireFin() == null) {
-            throw new ParameterNotFound("La date et les horaires de l'entretien sont obligatoires");
+            throw new BusinessRuleException("La date et les horaires de l'entretien sont obligatoires");
         }
         if (!interview.getHoraireFin().isAfter(interview.getHoraireInterview())) {
-            throw new ParameterNotFound("L'heure de fin doit être après l'heure de début");
+            throw new BusinessRuleException("L'heure de fin doit être après l'heure de début");
         }
     }
 
@@ -178,10 +180,10 @@ public class InterviewService {
 
     private Utilisateur chargerEvaluateur(Long evaluateurId, Organisation organisation) {
         Utilisateur evaluateur = utilisateurRepo.findById(evaluateurId)
-                .orElseThrow(() -> new ObjectNotFound("Evaluateur introuvable"));
+                .orElseThrow(() -> new ResourceNotFoundException("Evaluateur introuvable"));
 
         if (appartenanceRepo.findByUtilisateurAndOrganisationAndActiveTrue(evaluateur, organisation).isEmpty()) {
-            throw new ObjectNotFound("Evaluateur introuvable");
+            throw new ResourceNotFoundException("Evaluateur introuvable");
         }
         return evaluateur;
     }
@@ -193,10 +195,10 @@ public class InterviewService {
 
     private WorkflowStage getStage(Interview interview) {
         if (interview.getWorkflowStage() == null || interview.getWorkflowStage().getId() == null) {
-            throw new ParameterNotFound("L'étape du workflow est obligatoire");
+            throw new BusinessRuleException("L'étape du workflow est obligatoire");
         }
         return stageRepo.findById(interview.getWorkflowStage().getId())
-                .orElseThrow(() -> new ObjectNotFound("Étape du workflow introuvable"));
+                .orElseThrow(() -> new ResourceNotFoundException("Étape du workflow introuvable"));
     }
 
 
@@ -206,13 +208,13 @@ public class InterviewService {
 
     private void verifierCandidatureEtEtape(Application application, WorkflowStage stage) {
         if (application.getStatut() != ApplicationStatut.EN_ATTENTE) {
-            throw new ActionNotAllowed("Cette candidature est déjà clôturée");
+            throw new BusinessRuleException("Cette candidature est déjà clôturée");
         }
         if (stage.getStageType() != WorkflowStageType.ENTRETIEN) {
-            throw new ActionNotAllowed("L'entretien doit être associé à une étape de type ENTRETIEN");
+            throw new BusinessRuleException("L'entretien doit être associé à une étape de type ENTRETIEN");
         }
         if (!application.getCurrentStage().getId().equals(stage.getId())) {
-            throw new ActionNotAllowed("L'entretien doit être associé à l'étape actuelle de la candidature");
+            throw new BusinessRuleException("L'entretien doit être associé à l'étape actuelle de la candidature");
         }
     }
 
@@ -221,36 +223,81 @@ public class InterviewService {
 
 
     private void verifierDisponibiliteEtConflits(Application application, Interview interview, Long interviewId) {
-        Long organisationId = application.getOrganisation().getId();
         Long evaluateurId = interview.getEvaluateur().getId();
         Long candidatId = application.getCandidat().getId();
         Long candidatUtilisateurId = application.getCandidat().getUtilisateur().getId();
 
 
-        availabilityRepo.verrouillerDisponibilites(organisationId, evaluateurId, AvailabilityOwnerType.EVALUATEUR);
-        availabilityRepo.verrouillerDisponibilites(organisationId, candidatUtilisateurId, AvailabilityOwnerType.CANDIDAT);
+        availabilityRepo.verrouillerDisponibilites(evaluateurId, AvailabilityOwnerType.EVALUATEUR);
+        availabilityRepo.verrouillerDisponibilites(candidatUtilisateurId, AvailabilityOwnerType.CANDIDAT);
 
         LocalDateTime debut = LocalDateTime.of(interview.getScheduledStart(), interview.getHoraireInterview());
         LocalDateTime fin = LocalDateTime.of(interview.getScheduledStart(), interview.getHoraireFin());
-        if (!availabilityRepo.estDisponible(organisationId, candidatUtilisateurId, AvailabilityOwnerType.CANDIDAT, debut, fin)) {
-            throw new ActionNotAllowed("Le candidat n'est pas disponible pour cette période");
+        if (!availabilityRepo.estDisponible(candidatUtilisateurId, AvailabilityOwnerType.CANDIDAT, debut, fin)) {
+            throw new BusinessRuleException("Le candidat n'est pas disponible pour cette période");
         }
-        if (!availabilityRepo.estDisponible(organisationId, evaluateurId, AvailabilityOwnerType.EVALUATEUR, debut, fin)) {
-            throw new ActionNotAllowed("L'évaluateur n'est pas disponible pour cette période");
+        if (!availabilityRepo.estDisponible(evaluateurId, AvailabilityOwnerType.EVALUATEUR, debut, fin)) {
+            throw new BusinessRuleException("L'évaluateur n'est pas disponible pour cette période");
         }
 
 
-        if (interviewRepo.existeConflitEvaluateur(organisationId, evaluateurId, interview.getScheduledStart(),
+        if (interviewRepo.existeConflitEvaluateur(evaluateurId, interview.getScheduledStart(),
                 InterviewStatut.SCHEDULED, interview.getHoraireInterview(), interview.getHoraireFin(), interviewId)) {
-            throw new ActionNotAllowed("L'évaluateur possède déjà un entretien à cette période");
+            throw new BusinessRuleException("L'évaluateur possède déjà un entretien à cette période");
         }
 
-        if (interviewRepo.existeConflitCandidat(organisationId, candidatId, interview.getScheduledStart(),
+        if (interviewRepo.existeConflitCandidat(candidatId, interview.getScheduledStart(),
                 InterviewStatut.SCHEDULED, interview.getHoraireInterview(), interview.getHoraireFin(), interviewId)) {
-            throw new ActionNotAllowed("Le candidat possède déjà un entretien à cette période");
+            throw new BusinessRuleException("Le candidat possède déjà un entretien à cette période");
 
 
         }
+    }
+
+
+
+
+
+
+    public List<CreneauDTO> trouverCreneaux(Long applicationId, Long organisationId, Long evaluateurId, int dureeMinutes) {
+
+        Application application = appRepo.findByIdAndOrganisationId(applicationId, organisationId)
+                .orElseThrow(() -> new ResourceNotFoundException("Candidature introuvable"));
+
+        Utilisateur evaluateur = chargerEvaluateur(evaluateurId, application.getOrganisation());
+        Long candidatId = application.getCandidat().getId();
+        Long candidatUtilisateurId = application.getCandidat().getUtilisateur().getId();
+
+        List<Availability> dispoCandidat = availabilityRepo.findByOwnerIdAndOwnerType(candidatUtilisateurId, AvailabilityOwnerType.CANDIDAT);
+        List<Availability> dispoEvaluateur = availabilityRepo.findByOwnerIdAndOwnerType(evaluateur.getId(), AvailabilityOwnerType.EVALUATEUR);
+
+        List<CreneauDTO> creneaux = new ArrayList<>();
+
+        for (Availability c : dispoCandidat) {
+            for (Availability e : dispoEvaluateur) {
+
+                LocalDateTime debut = c.getStartDateTime().isAfter(e.getStartDateTime()) ? c.getStartDateTime() : e.getStartDateTime();
+                LocalDateTime fin = c.getEndDateTime().isBefore(e.getEndDateTime()) ? c.getEndDateTime() : e.getEndDateTime();
+
+                while (!debut.plusMinutes(dureeMinutes).isAfter(fin)) {
+
+                    LocalDateTime finCreneau = debut.plusMinutes(dureeMinutes);
+
+                    if (debut.isAfter(LocalDateTime.now())
+                            && debut.toLocalDate().equals(finCreneau.toLocalDate())
+                            && !interviewRepo.existeConflitEvaluateur(evaluateur.getId(), debut.toLocalDate(), InterviewStatut.SCHEDULED,
+                                    debut.toLocalTime(), finCreneau.toLocalTime(), null)
+                            && !interviewRepo.existeConflitCandidat(candidatId, debut.toLocalDate(), InterviewStatut.SCHEDULED,
+                                    debut.toLocalTime(), finCreneau.toLocalTime(), null)) {
+
+                        creneaux.add(new CreneauDTO(debut.toLocalDate(), debut.toLocalTime(), finCreneau.toLocalTime()));
+                    }
+
+                    debut = finCreneau;
+                }
+            }
+        }
+        return creneaux;
     }
 
 
@@ -263,7 +310,7 @@ public class InterviewService {
         List<Utilisateur> evaluateurs = new ArrayList<>();
 
         for (Appartenance appartenance : appartenanceRepo.findByOrganisation(organisation)) {
-            if (appartenance.isActive() && appartenance.getRole().getNomRole().equals("EVALUATOR")) {
+            if (appartenance.isActive() && appartenance.getRole() == RoleType.EVALUATOR) {
                 evaluateurs.add(appartenance.getUtilisateur());
             }
         }

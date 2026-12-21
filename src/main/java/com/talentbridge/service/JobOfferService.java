@@ -6,9 +6,12 @@ import com.talentbridge.entity.RequiredCompetency;
 import com.talentbridge.dto.JobOfferRequest;
 import com.talentbridge.entity.JobOffer;
 import com.talentbridge.entity.JobOfferVersion;
+import com.talentbridge.entity.MatchingCriteriaVersion;
 import com.talentbridge.enums.OfferStatus;
 import com.talentbridge.repository.JobOfferRepository;
 import com.talentbridge.repository.JobOfferVersionRepository;
+import com.talentbridge.repository.OrganisationRepository;
+import com.talentbridge.repository.MatchingCriteriaVersionRepository;
 import com.talentbridge.exception.ResourceNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,15 +25,21 @@ public class JobOfferService {
     private final JobOfferRepository offerRepository;
     private final JobOfferVersionRepository versionRepository;
     private final RequiredCompetencyRepository competencyRepository;
+    private final OrganisationRepository organisationRepository;
+    private final MatchingCriteriaVersionRepository criteriaVersionRepository;
 
     public JobOfferService(
             JobOfferRepository offerRepository,
             JobOfferVersionRepository versionRepository,
-            RequiredCompetencyRepository competencyRepository) {
+            RequiredCompetencyRepository competencyRepository,
+            OrganisationRepository organisationRepository,
+            MatchingCriteriaVersionRepository criteriaVersionRepository) {
 
         this.offerRepository = offerRepository;
         this.versionRepository = versionRepository;
         this.competencyRepository = competencyRepository;
+        this.organisationRepository = organisationRepository;
+        this.criteriaVersionRepository = criteriaVersionRepository;
     }
 
     @Transactional
@@ -40,7 +49,7 @@ public class JobOfferService {
 
         JobOffer offer = new JobOffer();
 
-        offer.setOrganizationId(organizationId);
+        offer.setOrganisation(organisationRepository.getReferenceById(organizationId));
         offer.setStatus(OfferStatus.DRAFT);
         offer.setCurrentVersionNumber(1);
         offer.setCreatedAt(LocalDateTime.now());
@@ -59,6 +68,7 @@ public class JobOfferService {
         );
         version.setLocation(request.getLocation());
         version.setContractType(request.getContractType());
+        version.setCriteriaVersion(getCriteres(request.getCriteriaVersionId(), organizationId));
 
         versionRepository.save(version);
 
@@ -66,13 +76,13 @@ public class JobOfferService {
     }
 
     public List<JobOffer> getAllOffers(Long organizationId) {
-        return offerRepository.findByOrganizationId(organizationId);
+        return offerRepository.findByOrganisationId(organizationId);
     }
 
     public JobOffer getOfferById(Long id, Long organizationId) {
 
         return offerRepository.findById(id)
-                .filter(offer -> offer.getOrganizationId().equals(organizationId))
+                .filter(offer -> offer.getOrganisation().getId().equals(organizationId))
                 .orElseThrow(() ->
                         new ResourceNotFoundException("Offer not found")
                 );
@@ -108,6 +118,12 @@ public class JobOfferService {
         );
         version.setLocation(request.getLocation());
         version.setContractType(request.getContractType());
+
+        if (request.getCriteriaVersionId() != null) {
+            version.setCriteriaVersion(getCriteres(request.getCriteriaVersionId(), organizationId));
+        } else {
+            version.setCriteriaVersion(previous.getCriteriaVersion());
+        }
 
         versionRepository.save(version);
 
@@ -166,5 +182,16 @@ public class JobOfferService {
         if (offer.getStatus() == OfferStatus.CLOSED) {
             throw new BusinessRuleException("This offer is closed");
         }
+    }
+
+    private MatchingCriteriaVersion getCriteres(Long criteriaVersionId, Long organizationId) {
+
+        if (criteriaVersionId == null) {
+            return null;
+        }
+
+        return criteriaVersionRepository.findById(criteriaVersionId)
+                .filter(v -> v.getCriteria().getOrganisation().getId().equals(organizationId))
+                .orElseThrow(() -> new ResourceNotFoundException("Criteria version not found"));
     }
 }

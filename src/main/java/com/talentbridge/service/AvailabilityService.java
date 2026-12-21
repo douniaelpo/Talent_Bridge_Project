@@ -1,12 +1,10 @@
-
 package com.talentbridge.service;
 
 import com.talentbridge.entity.Availability;
 import com.talentbridge.entity.Utilisateur;
 import com.talentbridge.enums.AvailabilityOwnerType;
-import com.talentbridge.exception.ObjectNotFound;
-import com.talentbridge.exception.ParameterNotFound;
-import com.talentbridge.exception.ActionNotAllowed;
+import com.talentbridge.exception.BusinessRuleException;
+import com.talentbridge.exception.ResourceNotFoundException;
 import com.talentbridge.repository.AvailabilityRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -37,22 +35,11 @@ public class AvailabilityService {
 
 
     @Transactional
-    public Availability modifierDisponibilite(Long availabilityId, Long organisationId,
-                                              Availability nouvellesInformations) {
-
-        if (availabilityId == null || availabilityId <= 0 || organisationId == null || organisationId <= 0 || nouvellesInformations == null) {
-            throw new ParameterNotFound("Les informations de modification sont invalides");
-        }
-
-        Availability availability = availabilityRepo.findByIdAndOrganisationId(availabilityId,
-                        organisationId).orElseThrow(() -> new ObjectNotFound("Disponibilité introuvable"));
+    public Availability modifierDisponibilite(Long availabilityId, Availability nouvellesInformations) {
 
         verifierDisponibilite(nouvellesInformations);
 
-        if (!availability.getOwner().getId().equals(nouvellesInformations.getOwner().getId()) ||
-                availability.getOwnerType() != nouvellesInformations.getOwnerType()) {
-            throw new ActionNotAllowed("L'organisation et le propriétaire d'une disponibilité ne peuvent pas être modifiés");
-        }//the owner id and typw given shouldn't be different from what we're updating
+        Availability availability = getMaDisponibilite(availabilityId, nouvellesInformations.getOwner());
 
         availability.setStartDateTime(nouvellesInformations.getStartDateTime());
         availability.setEndDateTime(nouvellesInformations.getEndDateTime());
@@ -64,51 +51,32 @@ public class AvailabilityService {
 
 
 
+
     @Transactional
-    public void supprimerDisponibilite(Long availabilityId, Long organisationId, Utilisateur owner) {
+    public void supprimerDisponibilite(Long availabilityId, Utilisateur owner) {
 
-        if (availabilityId == null || availabilityId <= 0 || organisationId == null ||
-                organisationId <= 0) {
-            throw new ParameterNotFound("Les informations sont invalides");
-        }
-
-        Availability availability = availabilityRepo.findByIdAndOrganisationId(availabilityId,
-                        organisationId)
-                .orElseThrow(() -> new ObjectNotFound("Disponibilité introuvable"));
-
-        if (!availability.getOwner().getId().equals(owner.getId())) {
-            throw new ActionNotAllowed("Vous ne pouvez supprimer que vos propres disponibilites");
-        }
-
-        availabilityRepo.delete(availability);
+        availabilityRepo.delete(getMaDisponibilite(availabilityId, owner));
     }
 
 
 
 
 
-    public Availability getDisponibiliteById(Long availabilityId, Long organisationId) {
 
-        if (availabilityId == null || availabilityId <= 0 || organisationId == null || organisationId <= 0) {
-            throw new ParameterNotFound("Les informations sont invalides");
-        }
+    public Availability getMaDisponibilite(Long availabilityId, Utilisateur owner) {
 
-        return availabilityRepo.findByIdAndOrganisationId(availabilityId, organisationId)
-                .orElseThrow(() -> new ObjectNotFound("Disponibilité introuvable"));
+        return availabilityRepo.findByIdAndOwnerId(availabilityId, owner.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Disponibilite introuvable"));
     }
 
 
 
 
 
-    public List<Availability> getDisponibilitesByOwner(Long organisationId, Long ownerId,
-                                                       AvailabilityOwnerType ownerType) {
 
-        if (organisationId == null || organisationId <= 0 || ownerId == null || ownerId <= 0 || ownerType == null) {
-            throw new ParameterNotFound("Les informations du propriétaire sont invalides");
-        }
+    public List<Availability> getDisponibilitesByOwner(Long ownerId, AvailabilityOwnerType ownerType) {
 
-        return availabilityRepo.findByOrganisationIdAndOwnerIdAndOwnerType(organisationId, ownerId, ownerType);
+        return availabilityRepo.findByOwnerIdAndOwnerType(ownerId, ownerType);
     }
 
 
@@ -118,28 +86,12 @@ public class AvailabilityService {
 
     private void verifierDisponibilite(Availability availability) {
 
-        if (availability == null) {
-            throw new ParameterNotFound("Les informations de disponibilité sont obligatoires");
-        }
-
-        if (availability.getOrganisation() == null) {
-            throw new ParameterNotFound("L'organisation est obligatoire");
-        }
-
-        if (availability.getOwner() == null) {
-            throw new ParameterNotFound("Le proprietaire est obligatoire");
-        }
-
-        if (availability.getOwnerType() == null) {
-            throw new ParameterNotFound("Le type du propriétaire est obligatoire");
-        }
-
         if (availability.getStartDateTime() == null || availability.getEndDateTime() == null) {
-            throw new ParameterNotFound("Les dates de début et de fin sont obligatoires");
+            throw new BusinessRuleException("Les dates de debut et de fin sont obligatoires");
         }
 
         if (!availability.getEndDateTime().isAfter(availability.getStartDateTime())) {
-            throw new ParameterNotFound("La date de fin doit être après la date de début");
+            throw new BusinessRuleException("La date de fin doit etre apres la date de debut");
         }
     }
 }

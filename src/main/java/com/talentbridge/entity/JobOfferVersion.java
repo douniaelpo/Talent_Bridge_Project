@@ -51,6 +51,11 @@ public class JobOfferVersion {
     @Enumerated(EnumType.STRING)
     private ContractType contractType;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "CRITERIA_VERSION_ID")
+    @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
+    private MatchingCriteriaVersion criteriaVersion;
+
     private LocalDateTime createdAt = LocalDateTime.now();
 
 }

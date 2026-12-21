@@ -1,5 +1,6 @@
 package com.talentbridge.controller.web;
 
+import com.talentbridge.enums.RoleType;
 import com.talentbridge.dto.DisponibiliteRequest;
 import com.talentbridge.entity.Appartenance;
 import com.talentbridge.entity.Availability;
@@ -26,7 +27,7 @@ public class DisponibiliteWebController {
     public String liste(Model model) {
         Appartenance appartenance = moi();
         model.addAttribute("disponibilites", availabilityService.getDisponibilitesByOwner(
-                appartenance.getOrganisation().getId(), appartenance.getUtilisateur().getId(), typeDe(appartenance)));
+                appartenance.getUtilisateur().getId(), typeDe(appartenance)));
         model.addAttribute("dispo", new DisponibiliteRequest());
         return "disponibilites";
     }
@@ -38,7 +39,6 @@ public class DisponibiliteWebController {
         Appartenance appartenance = moi();
 
         Availability availability = new Availability();
-        availability.setOrganisation(appartenance.getOrganisation());
         availability.setOwner(appartenance.getUtilisateur());
         availability.setOwnerType(typeDe(appartenance));
         availability.setStartDateTime(dispo.getStartDateTime());
@@ -58,7 +58,7 @@ public class DisponibiliteWebController {
     @PostMapping("/{id}/supprimer")
     public String supprimer(@PathVariable Long id, RedirectAttributes redirect) {
         Appartenance appartenance = moi();
-        availabilityService.supprimerDisponibilite(id, appartenance.getOrganisation().getId(), appartenance.getUtilisateur());
+        availabilityService.supprimerDisponibilite(id, appartenance.getUtilisateur());
         redirect.addFlashAttribute("message", "Disponibilite supprimee.");
         return "redirect:/disponibilites";
     }
@@ -66,11 +66,11 @@ public class DisponibiliteWebController {
 
 
     private Appartenance moi() {
-        return utilisateurConnecte.getAppartenance(UtilisateurConnecte.CANDIDAT, UtilisateurConnecte.EVALUATEUR);
+        return utilisateurConnecte.getAppartenance(RoleType.CANDIDATE, RoleType.EVALUATOR);
     }
 
     private AvailabilityOwnerType typeDe(Appartenance appartenance) {
-        if (appartenance.getRole().getNomRole().equals(UtilisateurConnecte.CANDIDAT)) {
+        if (appartenance.getRole() == RoleType.CANDIDATE) {
             return AvailabilityOwnerType.CANDIDAT;
         }
         return AvailabilityOwnerType.EVALUATEUR;

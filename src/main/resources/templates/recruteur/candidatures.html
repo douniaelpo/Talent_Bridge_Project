@@ -30,7 +30,7 @@
                 <tr><th>#</th><th>Candidat</th><th>Offre</th><th>Date</th><th>Etape</th><th>Statut</th><th>Source</th><th></th></tr>
                 <tr th:each="c : ${candidatures}">
                     <td th:text="${c.id}"></td>
-                    <td th:text="${c.candidat.utilisateur.prenom} + ' ' + ${c.candidat.utilisateur.nom}"></td>
+                    <td th:text="${c.anonymise} ? 'Candidat anonymise' : (${c.candidat.utilisateur.prenom} + ' ' + ${c.candidat.utilisateur.nom})"></td>
                     <td th:text="${c.offreVersion.title} + ' (v' + ${c.offreVersion.versionNumber} + ')'"></td>
                     <td th:text="${#temporals.format(c.applicationDate, 'dd/MM/yyyy')}"></td>
                     <td th:text="${c.currentStage.nom}"></td>

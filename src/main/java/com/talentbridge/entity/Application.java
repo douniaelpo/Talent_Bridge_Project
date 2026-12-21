@@ -56,4 +56,7 @@ public class Application {
 
     @Column(name = "application_date", nullable = false)
     private LocalDateTime applicationDate;
+
+    @Column(name = "anonymise")
+    private boolean anonymise = false;
 }

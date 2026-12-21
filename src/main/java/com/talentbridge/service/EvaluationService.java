@@ -5,9 +5,8 @@ import com.talentbridge.entity.Evaluation;
 import com.talentbridge.entity.WorkflowStage;
 import com.talentbridge.enums.ApplicationStatut;
 import com.talentbridge.enums.WorkflowStageType;
-import com.talentbridge.exception.ObjectNotFound;
-import com.talentbridge.exception.ParameterNotFound;
-import com.talentbridge.exception.ActionNotAllowed;
+import com.talentbridge.exception.ResourceNotFoundException;
+import com.talentbridge.exception.BusinessRuleException;
 import com.talentbridge.repository.ApplicationRepository;
 import com.talentbridge.repository.EvaluationRepository;
 import com.talentbridge.repository.WorkflowStageRepository;
@@ -32,18 +31,18 @@ public class EvaluationService {
 
         Application application = appRepo.findByIdAndOrganisationId(
                         evaluation.getApplication().getId(), evaluation.getOrganisation().getId())
-                .orElseThrow(() -> new ObjectNotFound("Candidature introuvable"));
+                .orElseThrow(() -> new ResourceNotFoundException("Candidature introuvable"));
 
         if (evaluation.getWorkflowStage() == null || evaluation.getWorkflowStage().getId() == null) {
-            throw new ParameterNotFound("L'étape du workflow est obligatoire");
+            throw new BusinessRuleException("L'étape du workflow est obligatoire");
         }
         WorkflowStage stage = stageRepo.findById(evaluation.getWorkflowStage().getId())
-                .orElseThrow(() -> new ObjectNotFound("Étape du workflow introuvable"));
+                .orElseThrow(() -> new ResourceNotFoundException("Étape du workflow introuvable"));
 
         verifierCandidatureEtEtape(application, stage);
 
         if (evaluationRepo.existsByApplication_IdAndWorkflowStage_Id(application.getId(), stage.getId())) {
-            throw new ActionNotAllowed("Une évaluation existe déjà pour cette étape");
+            throw new BusinessRuleException("Une évaluation existe déjà pour cette étape");
         }
 
         evaluation.setApplication(application);
@@ -58,7 +57,7 @@ public class EvaluationService {
         verifierEvaluation(nouvellesInformations);
 
         if (!evaluation.getEvaluateur().getId().equals(nouvellesInformations.getEvaluateur().getId())) {
-            throw new ActionNotAllowed("Vous ne pouvez modifier que vos propres evaluations");
+            throw new BusinessRuleException("Vous ne pouvez modifier que vos propres evaluations");
         }
 
         verifierCandidatureEtEtape(evaluation.getApplication(), evaluation.getWorkflowStage());
@@ -74,7 +73,7 @@ public class EvaluationService {
 
     public Evaluation getEvaluationById(Long evaluationId, Long organisationId) {
         return evaluationRepo.findByIdAndOrganisationId(evaluationId, organisationId)
-                .orElseThrow(() -> new ObjectNotFound("Évaluation introuvable"));
+                .orElseThrow(() -> new ResourceNotFoundException("Évaluation introuvable"));
     }
 
     public List<Evaluation> getEvaluationsByApplicationId(Long applicationId, Long organisationId) {
@@ -92,14 +91,14 @@ public class EvaluationService {
 
     private void verifierEvaluation(Evaluation evaluation) {
         if (evaluation.getEvaluateur() == null) {
-            throw new ParameterNotFound("L'évaluateur est obligatoire");
+            throw new BusinessRuleException("L'évaluateur est obligatoire");
         }
         if (evaluation.getScoreTechnique() == null
                 || evaluation.getScoreTechnique() < 0 || evaluation.getScoreTechnique() > 20) {
-            throw new ParameterNotFound("Le score technique doit être compris entre 0 et 20");
+            throw new BusinessRuleException("Le score technique doit être compris entre 0 et 20");
         }
         if (evaluation.getRecommendation() == null) {
-            throw new ParameterNotFound("La recommandation est obligatoire");
+            throw new BusinessRuleException("La recommandation est obligatoire");
         }
     }
 
@@ -107,13 +106,13 @@ public class EvaluationService {
 
     private void verifierCandidatureEtEtape(Application application, WorkflowStage stage) {
         if (application.getStatut() != ApplicationStatut.EN_ATTENTE) {
-            throw new ActionNotAllowed("Cette candidature est déjà clôturée");
+            throw new BusinessRuleException("Cette candidature est déjà clôturée");
         }
         if (stage.getStageType() != WorkflowStageType.EVALUATION_TECHNIQUE) {
-            throw new ActionNotAllowed("L'évaluation doit être associée à une étape de type EVALUATION_TECHNIQUE");
+            throw new BusinessRuleException("L'évaluation doit être associée à une étape de type EVALUATION_TECHNIQUE");
         }
         if (!application.getCurrentStage().getId().equals(stage.getId())) {
-            throw new ActionNotAllowed("L'évaluation doit être associée à l'étape actuelle de la candidature");
+            throw new BusinessRuleException("L'évaluation doit être associée à l'étape actuelle de la candidature");
         }
     }
 }

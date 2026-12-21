@@ -1,46 +1,100 @@
 package com.talentbridge.service;
 
-import java.util.List;
+import com.talentbridge.entity.Application;
+import com.talentbridge.entity.Journal;
+import com.talentbridge.entity.Organisation;
+import com.talentbridge.entity.PolitiqueConservation;
+import com.talentbridge.enums.ApplicationStatut;
+import com.talentbridge.exception.BusinessRuleException;
+import com.talentbridge.repository.ApplicationRepository;
+import com.talentbridge.repository.JournalRepository;
+import com.talentbridge.repository.PolitiqueConservationRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import com.talentbridge.entity.PolitiqueConservation;
-import com.talentbridge.exception.ResourceNotFoundException;
-import com.talentbridge.repository.PolitiqueConservationRepository;
+
+import java.time.LocalDateTime;
+import java.util.List;
 
 @Service
-@Transactional
+@RequiredArgsConstructor
 public class ConservationService {
-    private final PolitiqueConservationRepository repository;
 
-    public ConservationService(PolitiqueConservationRepository repository) {
-        this.repository = repository;
+    private final PolitiqueConservationRepository politiqueRepo;
+    private final ApplicationRepository appRepo;
+    private final JournalRepository journalRepo;
+
+
+
+
+    public PolitiqueConservation getPolitique(Long organisationId) {
+        return politiqueRepo.findFirstByOrganisationIdAndActiveTrue(organisationId).orElse(null);
     }
 
-    public List<PolitiqueConservation> findAll() {
-        return repository.findAll();
-    }
 
-    public PolitiqueConservation findById(Long id) {
-        return repository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("PolitiqueConservation introuvable : " + id));
-    }
 
-    public List<PolitiqueConservation> findActivePolicies() {
-        return repository.findByActiveTrue();
-    }
+    @Transactional
+    public PolitiqueConservation enregistrerPolitique(Organisation organisation, Integer mois) {
 
-    public List<PolitiqueConservation> findByDataType(String dataType) {
-        return repository.findByDataType(dataType);
-    }
-
-    public PolitiqueConservation save(PolitiqueConservation object) {
-        return repository.save(object);
-    }
-
-    public void delete(Long id) {
-        if (!repository.existsById(id)) {
-            throw new ResourceNotFoundException("PolitiqueConservation introuvable : " + id);
+        if (mois == null || mois < 1) {
+            throw new BusinessRuleException("La duree doit etre d'au moins 1 mois");
         }
-        repository.deleteById(id);
+
+        PolitiqueConservation politique = getPolitique(organisation.getId());
+
+        if (politique == null) {
+            politique = new PolitiqueConservation();
+            politique.setOrganisation(organisation);
+            politique.setDataType("CANDIDATURES");
+            politique.setAnonymizer(true);
+            politique.setActive(true);
+            politique.setDateCreation(LocalDateTime.now());
+        }
+
+        politique.setDureeConservationMois(mois);
+
+        return politiqueRepo.save(politique);
+    }
+
+
+
+
+    @Scheduled(cron = "0 0 2 * * *")
+    @Transactional
+    public void anonymiserToutesLesOrganisations() {
+        for (PolitiqueConservation politique : politiqueRepo.findByActiveTrue()) {
+            anonymiser(politique);
+        }
+    }
+
+
+
+    @Transactional
+    public int anonymiser(PolitiqueConservation politique) {
+
+        LocalDateTime limite = LocalDateTime.now().minusMonths(politique.getDureeConservationMois());
+
+        List<Application> candidatures = appRepo.findByOrganisationIdAndAnonymiseFalseAndStatutInAndApplicationDateBefore(
+                politique.getOrganisation().getId(),
+                List.of(ApplicationStatut.ACCEPTE, ApplicationStatut.REJETE),
+                limite);
+
+        for (Application application : candidatures) {
+
+            application.setAnonymise(true);
+            application.setSource(null);
+            appRepo.save(application);
+
+            Journal journal = new Journal();
+            journal.setAction("ANONYMISATION");
+            journal.setEntityType("Application");
+            journal.setEntityId(application.getId());
+            journal.setDetails("Duree de conservation depassee (" + politique.getDureeConservationMois() + " mois)");
+            journal.setDateCreation(LocalDateTime.now());
+            journalRepo.save(journal);
+        }
+
+        return candidatures.size();
     }
 }

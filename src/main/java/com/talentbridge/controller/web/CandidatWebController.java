@@ -1,7 +1,8 @@
 package com.talentbridge.controller.web;
 
+import com.talentbridge.enums.RoleType;
 import com.talentbridge.entity.*;
-import com.talentbridge.exception.ObjectNotFound;
+import com.talentbridge.exception.ResourceNotFoundException;
 import com.talentbridge.service.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
@@ -34,7 +35,7 @@ public class CandidatWebController {
 
     @GetMapping("/profil")
     public String profil(Model model) {
-        Appartenance appartenance = utilisateurConnecte.getAppartenance(UtilisateurConnecte.CANDIDAT);
+        Appartenance appartenance = utilisateurConnecte.getAppartenance(RoleType.CANDIDATE);
         CandidateProfile profil = candidateService.findByUtilisateur(appartenance.getUtilisateur()).orElse(null);
 
         model.addAttribute("utilisateur", appartenance.getUtilisateur());
@@ -61,13 +62,12 @@ public class CandidatWebController {
 
     @PostMapping("/profil")
     public String enregistrerProfil(@ModelAttribute("profil") CandidateProfile form, RedirectAttributes redirect) {
-        Appartenance appartenance = utilisateurConnecte.getAppartenance(UtilisateurConnecte.CANDIDAT);
+        Appartenance appartenance = utilisateurConnecte.getAppartenance(RoleType.CANDIDATE);
         CandidateProfile profil = candidateService.findByUtilisateur(appartenance.getUtilisateur()).orElse(null);
 
         if (profil == null) {
             profil = new CandidateProfile();
             profil.setUtilisateur(appartenance.getUtilisateur());
-            profil.setOrganisation(appartenance.getOrganisation());
         }
 
         profil.setTitreProfessionnel(form.getTitreProfessionnel());
@@ -143,8 +143,10 @@ public class CandidatWebController {
 
 
     @PostMapping("/competences")
-    public String ajouterCompetence(@ModelAttribute("competence") CandidateCompetences competence) {
+    public String ajouterCompetence(@ModelAttribute("competence") CandidateCompetences competence,
+                                    @RequestParam Long skillId) {
         competence.setId(null);
+        competence.setCompetence(skillService.getSkillById(skillId));
         competence.setCandidateProfile(monProfil());
         competenceService.save(competence);
         return "redirect:/candidat/profil";
@@ -188,7 +190,7 @@ public class CandidatWebController {
         CvDocument cv = cvService.findById(id);
 
         if (!cv.getCandidateProfile().getId().equals(monProfil().getId())) {
-            throw new ObjectNotFound("CV introuvable");
+            throw new ResourceNotFoundException("CV introuvable");
         }
 
         return ResponseEntity.ok()
@@ -201,7 +203,7 @@ public class CandidatWebController {
 
     @GetMapping("/candidatures")
     public String mesCandidatures(Model model) {
-        Appartenance appartenance = utilisateurConnecte.getAppartenance(UtilisateurConnecte.CANDIDAT);
+        Appartenance appartenance = utilisateurConnecte.getAppartenance(RoleType.CANDIDATE);
         model.addAttribute("candidatures", applicationService.getMesCandidatures(appartenance.getUtilisateur()));
         return "candidat/candidatures";
     }
@@ -209,8 +211,8 @@ public class CandidatWebController {
 
 
     private CandidateProfile monProfil() {
-        Appartenance appartenance = utilisateurConnecte.getAppartenance(UtilisateurConnecte.CANDIDAT);
+        Appartenance appartenance = utilisateurConnecte.getAppartenance(RoleType.CANDIDATE);
         return candidateService.findByUtilisateur(appartenance.getUtilisateur())
-                .orElseThrow(() -> new ObjectNotFound("Remplissez d'abord votre profil"));
+                .orElseThrow(() -> new ResourceNotFoundException("Remplissez d'abord votre profil"));
     }
 }

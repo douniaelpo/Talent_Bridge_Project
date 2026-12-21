@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-import static com.talentbridge.service.UtilisateurConnecte.*;
+import static com.talentbridge.enums.RoleType.*;
 
 
 @RequiredArgsConstructor
@@ -25,49 +25,44 @@ public class AvailabilityController {
 
     @PostMapping
     public Availability enregistrerDisponibilite(@RequestBody DisponibiliteRequest request) {
-        Appartenance appartenance = utilisateurConnecte.getAppartenance(CANDIDAT, EVALUATEUR);
+        Appartenance appartenance = utilisateurConnecte.getAppartenance(CANDIDATE, EVALUATOR);
         return availabilityService.enregistrerDisponibilite(creerDisponibilite(appartenance, request));
     }
 
     @PutMapping("/{availabilityId}")
     public Availability modifierDisponibilite(@PathVariable Long availabilityId,
                                               @RequestBody DisponibiliteRequest request) {
-        Appartenance appartenance = utilisateurConnecte.getAppartenance(CANDIDAT, EVALUATEUR);
-        return availabilityService.modifierDisponibilite(availabilityId, appartenance.getOrganisation().getId(),
-                creerDisponibilite(appartenance, request));
+        Appartenance appartenance = utilisateurConnecte.getAppartenance(CANDIDATE, EVALUATOR);
+        return availabilityService.modifierDisponibilite(availabilityId, creerDisponibilite(appartenance, request));
     }
 
     @DeleteMapping("/{availabilityId}")
     public void supprimerDisponibilite(@PathVariable Long availabilityId) {
-        Appartenance appartenance = utilisateurConnecte.getAppartenance(CANDIDAT, EVALUATEUR);
-        availabilityService.supprimerDisponibilite(availabilityId, appartenance.getOrganisation().getId(),
-                appartenance.getUtilisateur());
+        Appartenance appartenance = utilisateurConnecte.getAppartenance(CANDIDATE, EVALUATOR);
+        availabilityService.supprimerDisponibilite(availabilityId, appartenance.getUtilisateur());
     }
 
     @GetMapping("/{availabilityId}")
     public Availability getDisponibiliteById(@PathVariable Long availabilityId) {
-        Long organisationId = utilisateurConnecte.getAppartenance(CANDIDAT, EVALUATEUR, RECRUTEUR, MANAGER)
-                .getOrganisation().getId();
-        return availabilityService.getDisponibiliteById(availabilityId, organisationId);
+        Appartenance appartenance = utilisateurConnecte.getAppartenance(CANDIDATE, EVALUATOR);
+        return availabilityService.getMaDisponibilite(availabilityId, appartenance.getUtilisateur());
     }
 
     @GetMapping("/mes-disponibilites")
     public List<Availability> getMesDisponibilites() {
-        Appartenance appartenance = utilisateurConnecte.getAppartenance(CANDIDAT, EVALUATEUR);
-        return availabilityService.getDisponibilitesByOwner(appartenance.getOrganisation().getId(),
-                appartenance.getUtilisateur().getId(), getOwnerType(appartenance));
+        Appartenance appartenance = utilisateurConnecte.getAppartenance(CANDIDATE, EVALUATOR);
+        return availabilityService.getDisponibilitesByOwner(appartenance.getUtilisateur().getId(), getOwnerType(appartenance));
     }
 
     @GetMapping
     public List<Availability> getDisponibilitesByOwner(@RequestParam Long ownerId,
                                                        @RequestParam AvailabilityOwnerType ownerType) {
-        Long organisationId = utilisateurConnecte.getAppartenance(RECRUTEUR, MANAGER).getOrganisation().getId();
-        return availabilityService.getDisponibilitesByOwner(organisationId, ownerId, ownerType);
+        utilisateurConnecte.getAppartenance(RECRUITER, COMPANY_MANAGER);
+        return availabilityService.getDisponibilitesByOwner(ownerId, ownerType);
     }
 
     private Availability creerDisponibilite(Appartenance appartenance, DisponibiliteRequest request) {
         Availability availability = new Availability();
-        availability.setOrganisation(appartenance.getOrganisation());
         availability.setOwner(appartenance.getUtilisateur());
         availability.setOwnerType(getOwnerType(appartenance));
         availability.setStartDateTime(request.getStartDateTime());
@@ -77,12 +72,10 @@ public class AvailabilityController {
     }
 
     private AvailabilityOwnerType getOwnerType(Appartenance appartenance) {
-        if (appartenance.getRole().getNomRole().equals(CANDIDAT)) {
+        if (appartenance.getRole() == CANDIDATE) {
             return AvailabilityOwnerType.CANDIDAT;
         }
         return AvailabilityOwnerType.EVALUATEUR;
     }
-
-
 
 }

@@ -23,5 +23,7 @@ public interface EvaluationRepository extends JpaRepository<Evaluation, Long> {
 
     boolean existsByApplication_IdAndWorkflowStage_Id(Long applicationId, Long workflowStageId);
 
+    boolean existsByApplication_Id(Long applicationId);
+
     boolean existsByApplication_IdAndWorkflowStage_IdAndIdNot(Long applicationId, Long workflowStageId, Long evaluationId);
 }

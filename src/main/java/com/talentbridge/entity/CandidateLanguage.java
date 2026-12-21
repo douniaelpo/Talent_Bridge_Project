@@ -1,10 +1,11 @@
 package com.talentbridge.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
 
 @Entity
-@Table(name = "CANDIDATE_LANGUAGE")
+@Table(name = "CANDIDATE_LANGUAGES")
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -25,6 +26,7 @@ public class CandidateLanguage {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "candidate_profile_id", nullable = false)
+    @JsonIgnore
     private CandidateProfile candidateProfile;
 
     @Column(nullable = false, length = 100)

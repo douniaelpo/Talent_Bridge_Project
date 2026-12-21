@@ -13,7 +13,6 @@
             <div th:replace="~{fragments/layout :: messages}"></div>
 
             <h1>Creer un compte candidat</h1>
-            <p class="sous-titre">Le code de l'organisation vous est donne par l'entreprise de recrutement.</p>
 
             <form class="formulaire" th:action="@{/inscription}" th:object="${inscription}" method="post">
                 <div class="ligne-form">
@@ -36,10 +35,6 @@
                 <label>Mot de passe</label>
                 <input type="password" th:field="*{password}">
                 <span class="erreur-champ" th:errors="*{password}"></span>
-
-                <label>Code de l'organisation</label>
-                <input type="text" th:field="*{codeOrganisation}" placeholder="ex : ATLAS">
-                <span class="erreur-champ" th:errors="*{codeOrganisation}"></span>
 
                 <button type="submit" class="btn btn-principal">Creer mon compte</button>
             </form>

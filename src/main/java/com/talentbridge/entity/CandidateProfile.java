@@ -17,9 +17,6 @@ public class CandidateProfile {
 	@OneToOne(optional = false)
 	@JoinColumn(name = "user_id", unique = true)
 	private Utilisateur utilisateur;
-	@ManyToOne(optional = false)
-	@JoinColumn(name = "organization_id")
-	private Organisation organisation;
 	private String telephone;
 	private String localisation;
 	@Column(name = "professional_title")

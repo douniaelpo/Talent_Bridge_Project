@@ -12,7 +12,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import static com.talentbridge.service.UtilisateurConnecte.*;
+import static com.talentbridge.enums.RoleType.*;
 
 @Controller
 @RequiredArgsConstructor
@@ -32,7 +32,7 @@ public class RecruteurCandidatureWebController {
 
     @GetMapping
     public String liste(@RequestParam(required = false) ApplicationStatut statut, Model model) {
-        Long organisationId = utilisateurConnecte.getAppartenance(RECRUTEUR, MANAGER, ADMIN).getOrganisation().getId();
+        Long organisationId = utilisateurConnecte.getAppartenance(RECRUITER, COMPANY_MANAGER).getOrganisation().getId();
 
         if (statut == null) {
             model.addAttribute("candidatures", applicationService.getAllApplications(organisationId));
@@ -48,8 +48,9 @@ public class RecruteurCandidatureWebController {
 
 
     @GetMapping("/{id}")
-    public String detail(@PathVariable Long id, Model model) {
-        Appartenance appartenance = utilisateurConnecte.getAppartenance(RECRUTEUR, MANAGER, ADMIN);
+    public String detail(@PathVariable Long id, @RequestParam(required = false) Long evaluateurId,
+                         @RequestParam(defaultValue = "60") int duree, Model model) {
+        Appartenance appartenance = utilisateurConnecte.getAppartenance(RECRUITER, COMPANY_MANAGER);
         Long organisationId = appartenance.getOrganisation().getId();
         Application candidature = applicationService.getApplicationById(id, organisationId);
 
@@ -62,10 +63,16 @@ public class RecruteurCandidatureWebController {
         model.addAttribute("entretiens", interviewService.getInterviewsByApplicationId(id, organisationId));
         model.addAttribute("evaluations", evaluationService.getEvaluationsByApplicationId(id, organisationId));
         model.addAttribute("evaluateurs", interviewService.getEvaluateurs(appartenance.getOrganisation()));
-        model.addAttribute("dispoCandidat", availabilityService.getDisponibilitesByOwner(organisationId,
+        model.addAttribute("dispoCandidat", availabilityService.getDisponibilitesByOwner(
                 candidature.getCandidat().getUtilisateur().getId(), AvailabilityOwnerType.CANDIDAT));
         model.addAttribute("entretien", entretien);
         model.addAttribute("decisions", DecisionType.values());
+        model.addAttribute("evaluateurChoisi", evaluateurId);
+        model.addAttribute("duree", duree);
+
+        if (evaluateurId != null) {
+            model.addAttribute("creneaux", interviewService.trouverCreneaux(id, organisationId, evaluateurId, duree));
+        }
         return "recruteur/candidature-detail";
     }
 
@@ -73,7 +80,7 @@ public class RecruteurCandidatureWebController {
 
     @PostMapping("/{id}/etape-suivante")
     public String etapeSuivante(@PathVariable Long id, @RequestParam String raison, RedirectAttributes redirect) {
-        Appartenance appartenance = utilisateurConnecte.getAppartenance(RECRUTEUR, MANAGER);
+        Appartenance appartenance = utilisateurConnecte.getAppartenance(RECRUITER, COMPANY_MANAGER);
 
         try {
             progressionService.passerEtapeSuivante(id, appartenance.getOrganisation().getId(),
@@ -91,7 +98,7 @@ public class RecruteurCandidatureWebController {
     public String decision(@PathVariable Long id, @RequestParam DecisionType decisionType,
                            @RequestParam String raison, RedirectAttributes redirect) {
         try {
-            Appartenance appartenance = utilisateurConnecte.getAppartenance(MANAGER);
+            Appartenance appartenance = utilisateurConnecte.getAppartenance(COMPANY_MANAGER);
             decisionService.prendreDecision(id, appartenance.getOrganisation().getId(),
                     appartenance.getUtilisateur(), decisionType, raison);
             redirect.addFlashAttribute("message", "Decision enregistree.");
@@ -106,7 +113,7 @@ public class RecruteurCandidatureWebController {
     @PostMapping("/{id}/entretiens")
     public String programmerEntretien(@PathVariable Long id, @ModelAttribute("entretien") InterviewRequest request,
                                       RedirectAttributes redirect) {
-        Appartenance appartenance = utilisateurConnecte.getAppartenance(RECRUTEUR, MANAGER);
+        Appartenance appartenance = utilisateurConnecte.getAppartenance(RECRUITER, COMPANY_MANAGER);
 
         Application application = new Application();
         application.setId(id);

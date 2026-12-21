@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<head th:replace="~{fragments/layout :: head('Membres')}"></head>
+<body>
+<div class="page">
+
+    <header th:replace="~{fragments/layout :: entete}"></header>
+
+    <div class="contenu">
+        <aside th:replace="~{fragments/layout :: menu}"></aside>
+
+        <main>
+            <div th:replace="~{fragments/layout :: messages}"></div>
+
+            <h1 th:text="'Membres de ' + ${organisation.nomEntreprise}">Membres</h1>
+
+            <table>
+                <tr><th>Nom</th><th>Email</th><th>Role</th><th>Actif</th><th></th></tr>
+                <tr th:each="m : ${membres}">
+                    <td th:text="${m.utilisateur.prenom} + ' ' + ${m.utilisateur.nom}"></td>
+                    <td th:text="${m.utilisateur.email}"></td>
+                    <td th:text="${m.role}"></td>
+                    <td th:text="${m.active ? 'Oui' : 'Non'}" th:class="${m.active ? 'statut-ACCEPTE' : ''}"></td>
+                    <td>
+                        <form th:action="@{__${base}__/membres/{mid}/etat(mid=${m.id})}" method="post">
+                            <button type="submit" class="btn btn-petit" th:text="${m.active ? 'Desactiver' : 'Activer'}"></button>
+                        </form>
+                    </td>
+                </tr>
+            </table>
+            <p class="vide" th:if="${membres.isEmpty()}">Aucun membre.</p>
+
+            <h2>Ajouter un membre</h2>
+            <p class="sous-titre">Si l'email existe deja, le compte existant est ajoute a l'organisation.</p>
+            <form class="formulaire" th:action="@{__${base}__/membres}" th:object="${membre}" method="post">
+                <div class="ligne-form">
+                    <div><label>Prenom</label><input type="text" th:field="*{prenom}"></div>
+                    <div><label>Nom</label><input type="text" th:field="*{nom}"></div>
+                </div>
+                <label>Email</label>
+                <input type="email" th:field="*{email}" required>
+                <label>Mot de passe provisoire</label>
+                <input type="password" th:field="*{password}">
+                <label>Role</label>
+                <select th:field="*{role}">
+                    <option th:each="r : ${roles}" th:value="${r}" th:text="${r}"></option>
+                </select>
+                <button type="submit" class="btn btn-principal">Ajouter</button>
+            </form>
+
+        </main>
+    </div>
+
+    <footer th:replace="~{fragments/layout :: pied}"></footer>
+</div>
+</body>
+</html>

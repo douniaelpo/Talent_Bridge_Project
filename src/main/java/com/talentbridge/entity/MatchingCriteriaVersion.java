@@ -12,7 +12,7 @@ import java.time.LocalDateTime;
         uniqueConstraints = {
                 @UniqueConstraint(
                         columnNames = {
-                                "CRITERIA_ID", // no two rows of this table should have the same combination of criteria_id and version_number
+                                "CRITERIA_ID",
                                 "VERSION_NUMBER"
                         }
                 )
@@ -28,7 +28,6 @@ public class MatchingCriteriaVersion {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // many matching criteria version --> one matching criteria
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "CRITERIA_ID", nullable = false)
     @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})

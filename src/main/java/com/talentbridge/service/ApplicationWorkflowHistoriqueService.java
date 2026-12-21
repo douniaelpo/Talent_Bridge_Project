@@ -4,7 +4,7 @@ import com.talentbridge.entity.Application;
 import com.talentbridge.entity.ApplicationWorkflowHistorique;
 import com.talentbridge.entity.Utilisateur;
 import com.talentbridge.entity.WorkflowStage;
-import com.talentbridge.exception.ParameterNotFound;
+import com.talentbridge.exception.BusinessRuleException;
 import com.talentbridge.repository.ApplicationWorkflowHistoriqueRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -61,7 +61,7 @@ public class ApplicationWorkflowHistoriqueService {
                                                       WorkflowStage previousStage,WorkflowStage newStage,
                                                       Utilisateur changedBy,String raison) {
         if (raison == null || raison.isBlank()) {
-            throw new ParameterNotFound("La raison est obligatoire");
+            throw new BusinessRuleException("La raison est obligatoire");
         }
 
         ApplicationWorkflowHistorique historique = new ApplicationWorkflowHistorique();

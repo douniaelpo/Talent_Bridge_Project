@@ -21,7 +21,7 @@
                     <td th:text="${i.horaireInterview} + ' - ' + ${i.horaireFin}"></td>
                     <td>
                         <a th:href="@{/recruteur/candidatures/{id}(id=${i.application.id})}"
-                           th:text="${i.application.candidat.utilisateur.prenom} + ' ' + ${i.application.candidat.utilisateur.nom}"></a>
+                           th:text="${i.application.anonymise} ? 'Candidat anonymise' : (${i.application.candidat.utilisateur.prenom} + ' ' + ${i.application.candidat.utilisateur.nom})"></a>
                     </td>
                     <td th:text="${i.evaluateur.prenom} + ' ' + ${i.evaluateur.nom}"></td>
                     <td th:text="${i.localisation}"></td>

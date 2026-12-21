@@ -21,14 +21,18 @@ public class MatchingResult {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "organisation_id", nullable = false)
-    private Long organizationId;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "organisation_id", nullable = false)
+    @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
+    private Organisation organisation;
 
-    @Column(name = "CANDIDATE_ID", nullable = false)
-    private Long candidateId;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "CANDIDATE_ID", nullable = false)
+    @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
+    private CandidateProfile candidat;
 
-    @ManyToOne(fetch = FetchType.LAZY) // many matching results to one job offer version
-    @JoinColumn(name = "OFFER_VERSION_ID", nullable = false) // foreign key
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "OFFER_VERSION_ID", nullable = false)
     @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
     private JobOfferVersion offerVersion;
 
@@ -44,10 +48,10 @@ public class MatchingResult {
     private Boolean missingMandatorySkills;
 
     @Column(length = 4000)
-    private String candidateSnapshot; // Keeps a copy of relevant candidate information at evaluation time.
+    private String candidateSnapshot;
 
     @Column(length = 4000)
-    private String breakdown; // One line per required competency : explains the score
+    private String breakdown;
 
     private LocalDateTime calculatedAt = LocalDateTime.now();
 

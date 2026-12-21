@@ -13,9 +13,6 @@ public class LoginDTO {
     @NotBlank
     private String password;
 
-    @NotBlank
-    private String codeOrganisation;
-
     public String getEmail() {
         return email;
     }
@@ -30,13 +27,5 @@ public class LoginDTO {
 
     public void setPassword(String password) {
         this.password = password;
-    }
-
-    public String getCodeOrganisation() {
-        return codeOrganisation;
-    }
-
-    public void setCodeOrganisation(String codeOrganisation) {
-        this.codeOrganisation = codeOrganisation;
     }
 }

@@ -76,7 +76,7 @@ public class RequiredCompetencyService {
         JobOfferVersion version = getVersion(versionId);
         JobOffer offer = version.getOffer();
 
-        boolean owner = offer.getOrganizationId().equals(staffOrganizationId);
+        boolean owner = offer.getOrganisation().getId().equals(staffOrganizationId);
         boolean published = offer.getStatus() == OfferStatus.PUBLISHED
                 && version.getVersionNumber().equals(offer.getCurrentVersionNumber());
 
@@ -98,7 +98,7 @@ public class RequiredCompetencyService {
         JobOfferVersion version = getVersion(versionId);
         JobOffer offer = version.getOffer();
 
-        if (!offer.getOrganizationId().equals(organizationId)) {
+        if (!offer.getOrganisation().getId().equals(organizationId)) {
             throw new ResourceNotFoundException("Offer version not found");
         }
 

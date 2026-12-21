@@ -2,6 +2,7 @@ package com.talentbridge.service;
 
 import com.talentbridge.entity.Appartenance;
 import com.talentbridge.entity.Utilisateur;
+import com.talentbridge.enums.RoleType;
 import com.talentbridge.repository.AppartenanceRepository;
 import com.talentbridge.repository.UtilisateurRepository;
 import lombok.RequiredArgsConstructor;
@@ -13,12 +14,6 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class UtilisateurConnecte {
 
-    public static final String CANDIDAT = "CANDIDATE";
-    public static final String RECRUTEUR = "RECRUITER";
-    public static final String MANAGER = "COMPANY_MANAGER";
-    public static final String ADMIN = "PLATFORM_ADMIN";
-    public static final String EVALUATEUR = "EVALUATOR";
-
     private final UtilisateurRepository utilisateurRepo;
     private final AppartenanceRepository appartenanceRepo;
 
@@ -26,7 +21,7 @@ public class UtilisateurConnecte {
 
 
 
-    public Appartenance getAppartenance(String... roles) {
+    public Appartenance getAppartenance(RoleType... roles) {
 
         String email = SecurityContextHolder.getContext().getAuthentication().getName();
 
@@ -34,8 +29,13 @@ public class UtilisateurConnecte {
                 .orElseThrow(() -> new AccessDeniedException("Utilisateur non connecte"));
 
         for (Appartenance appartenance : appartenanceRepo.findByUtilisateurAndActiveTrue(utilisateur)) {
-            for (String role : roles) {
-                if (appartenance.getRole().getNomRole().equals(role)) {
+
+            if (appartenance.getOrganisation() != null && !appartenance.getOrganisation().isActive()) {
+                continue;
+            }
+
+            for (RoleType role : roles) {
+                if (appartenance.getRole() == role) {
                     return appartenance;
                 }
             }

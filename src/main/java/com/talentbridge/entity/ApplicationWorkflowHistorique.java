@@ -15,7 +15,7 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
-@Table(name = "APPLICATION_WORKFLOW_HISTORIQUE")
+@Table(name = "APPLICATION_WORKFLOW_HISTORIQUES")
 public class ApplicationWorkflowHistorique {
 
     @Id

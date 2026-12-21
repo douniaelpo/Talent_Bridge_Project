@@ -1,6 +1,6 @@
 package com.talentbridge.controller;
 
-import com.talentbridge.service.CurrentOrganisation;
+import com.talentbridge.service.UtilisateurConnecte;
 import com.talentbridge.dto.SkillRelationshipRequest;
 import com.talentbridge.entity.SkillRelationship;
 import com.talentbridge.service.SkillRelationshipService;
@@ -9,26 +9,27 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+import static com.talentbridge.enums.RoleType.*;
+
 @RestController
 @RequestMapping("/talentbridge/skillRelationships")
-@CrossOrigin(origins = "http://localhost:3000")
 public class SkillRelationshipController {
 
     private final SkillRelationshipService service;
-    private final CurrentOrganisation currentOrganisation;
+    private final UtilisateurConnecte utilisateurConnecte;
 
     public SkillRelationshipController(
             SkillRelationshipService service,
-            CurrentOrganisation currentOrganisation) {
+            UtilisateurConnecte utilisateurConnecte) {
 
         this.service = service;
-        this.currentOrganisation = currentOrganisation;
+        this.utilisateurConnecte = utilisateurConnecte;
     }
 
     @PostMapping
     public SkillRelationship createRelationship(
             @Valid @RequestBody SkillRelationshipRequest request) {
-        currentOrganisation.staffId();
+        utilisateurConnecte.getAppartenance(RECRUITER, COMPANY_MANAGER, PLATFORM_ADMIN);
 
         return service.createRelationship(request);
     }
@@ -42,7 +43,7 @@ public class SkillRelationshipController {
 
     @DeleteMapping("/{id}")
     public void deleteRelationship(@PathVariable Long id) {
-        currentOrganisation.staffId();
+        utilisateurConnecte.getAppartenance(RECRUITER, COMPANY_MANAGER, PLATFORM_ADMIN);
         service.deleteRelationship(id);
     }
 }

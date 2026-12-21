@@ -7,7 +7,7 @@ import com.talentbridge.service.UtilisateurConnecte;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
-import static com.talentbridge.service.UtilisateurConnecte.*;
+import static com.talentbridge.enums.RoleType.*;
 
 
 @RequiredArgsConstructor
@@ -20,7 +20,7 @@ public class StatistiquesController {
 
     @GetMapping
     public RecruitmentStatistiquesDTO getStatistiques() {
-        Long organisationId = utilisateurConnecte.getAppartenance(RECRUTEUR, MANAGER, ADMIN).getOrganisation().getId();
+        Long organisationId = utilisateurConnecte.getAppartenance(RECRUITER, COMPANY_MANAGER).getOrganisation().getId();
         return statistiquesService.getStatistiques(organisationId);
     }
 

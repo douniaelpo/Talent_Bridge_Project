@@ -40,7 +40,7 @@
                 <div class="ligne-form">
                     <div><label>Id candidat</label><input type="number" name="candidateId" required></div>
                     <div><label>Id version d'offre</label><input type="number" name="offerVersionId" required></div>
-                    <div><label>Id version des criteres</label><input type="number" name="criteriaVersionId" required></div>
+                    <div><label>Id version des criteres (vide = criteres de l'offre)</label><input type="number" name="criteriaVersionId"></div>
                 </div>
                 <button type="submit" class="btn btn-principal">Calculer</button>
             </form>
@@ -59,7 +59,7 @@
             <table>
                 <tr><th>Candidat</th><th>Id candidat</th><th>Offre</th><th>Id version</th></tr>
                 <tr th:each="c : ${candidatures}">
-                    <td th:text="${c.candidat.utilisateur.prenom} + ' ' + ${c.candidat.utilisateur.nom}"></td>
+                    <td th:text="${c.anonymise} ? 'Candidat anonymise' : (${c.candidat.utilisateur.prenom} + ' ' + ${c.candidat.utilisateur.nom})"></td>
                     <td th:text="${c.candidat.id}"></td>
                     <td th:text="${c.offreVersion.title}"></td>
                     <td th:text="${c.offreVersion.id}"></td>

@@ -4,11 +4,7 @@ import com.talentbridge.enums.ProficiencyLevel;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotNull;
 import lombok.*;
-// recruiter sends infos to the backend
-//data sent by someone to the backend
-// rules that recieved data must respect ( when recieving a request)
 
-// Why not just put this in entity?? bc this one recieves info from the recruiter , the entity represents the infos stord in the db
 @Getter
 @Setter
 @NoArgsConstructor
@@ -16,15 +12,15 @@ import lombok.*;
 
 public class RequiredCompetencyRequest {
     @NotNull
-    private Long skillId; //recuiter must provide an id of the skill being requested
+    private Long skillId;
 
     @NotNull
-    private ProficiencyLevel expectedLevel; //enum
+    private ProficiencyLevel expectedLevel;
 
-    private boolean mandatory;// whether this skill is mendatory or ot
+    private boolean mandatory;
 
     @NotNull
-    @DecimalMin("0.0") // how much this competency contributes in the matching score
+    @DecimalMin("0.0")
     private Double weight;
 
 

@@ -17,9 +17,6 @@ public class InscriptionDTO {
     @NotBlank
     private String nom;
 
-    @NotBlank
-    private String codeOrganisation;
-
     public String getEmail() { return email; }
     public void setEmail(String email) { this.email = email; }
     public String getPassword() { return password; }
@@ -28,6 +25,4 @@ public class InscriptionDTO {
     public void setPrenom(String prenom) { this.prenom = prenom; }
     public String getNom() { return nom; }
     public void setNom(String nom) { this.nom = nom; }
-    public String getCodeOrganisation() { return codeOrganisation; }
-    public void setCodeOrganisation(String codeOrganisation) { this.codeOrganisation = codeOrganisation; }
 }

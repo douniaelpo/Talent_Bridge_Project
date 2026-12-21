@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<head th:replace="~{fragments/layout :: head('Conservation des donnees')}"></head>
+<body>
+<div class="page">
+
+    <header th:replace="~{fragments/layout :: entete}"></header>
+
+    <div class="contenu">
+        <aside th:replace="~{fragments/layout :: menu}"></aside>
+
+        <main class="etroit">
+            <div th:replace="~{fragments/layout :: messages}"></div>
+
+            <h1>Conservation des donnees</h1>
+            <p class="sous-titre">Les candidatures terminees (acceptees ou refusees) plus anciennes que cette duree sont anonymisees chaque nuit.</p>
+
+            <p th:if="${politique != null}">Duree actuelle : <strong th:text="${politique.dureeConservationMois} + ' mois'"></strong></p>
+            <p class="vide" th:if="${politique == null}">Aucune politique definie.</p>
+
+            <form class="formulaire" th:action="@{/recruteur/conservation}" method="post">
+                <label>Duree de conservation (mois)</label>
+                <input type="number" name="mois" min="1" th:value="${politique != null ? politique.dureeConservationMois : 24}" required>
+                <button type="submit" class="btn btn-principal">Enregistrer</button>
+            </form>
+
+            <form th:action="@{/recruteur/conservation/lancer}" method="post">
+                <button type="submit" class="btn">Lancer l'anonymisation maintenant</button>
+            </form>
+
+        </main>
+    </div>
+
+    <footer th:replace="~{fragments/layout :: pied}"></footer>
+</div>
+</body>
+</html>

@@ -5,12 +5,14 @@ import com.talentbridge.entity.Decision;
 import com.talentbridge.entity.Utilisateur;
 import com.talentbridge.enums.ApplicationStatut;
 import com.talentbridge.enums.DecisionType;
+import com.talentbridge.enums.InterviewStatut;
 import com.talentbridge.enums.WorkflowStageType;
-import com.talentbridge.exception.ObjectNotFound;
-import com.talentbridge.exception.ParameterNotFound;
-import com.talentbridge.exception.ActionNotAllowed;
+import com.talentbridge.exception.ResourceNotFoundException;
+import com.talentbridge.exception.BusinessRuleException;
 import com.talentbridge.repository.ApplicationRepository;
 import com.talentbridge.repository.DecisionRepository;
+import com.talentbridge.repository.EvaluationRepository;
+import com.talentbridge.repository.InterviewRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,31 +26,39 @@ public class DecisionService {
     private final DecisionRepository decisionRepo;
     private final ApplicationRepository appRepo;
     private final ApplicationWorkflowHistoriqueService historiqueService;
+    private final InterviewRepository interviewRepo;
+    private final EvaluationRepository evaluationRepo;
 
     @Transactional
     public Decision prendreDecision(Long applicationId, Long organisationId, Utilisateur decidedBy,
                                     DecisionType decisionType, String raison) {
 
         if (decisionType == null) {
-            throw new ParameterNotFound("Le type de décision est obligatoire");
+            throw new BusinessRuleException("Le type de décision est obligatoire");
         }
         if (raison == null || raison.isBlank()) {
-            throw new ParameterNotFound("La raison de la décision est obligatoire");
+            throw new BusinessRuleException("La raison de la décision est obligatoire");
         }
 
 
         Application application = appRepo.findByIdAndOrganisationId(applicationId, organisationId)
-                .orElseThrow(() -> new ObjectNotFound("Candidature introuvable"));
+                .orElseThrow(() -> new ResourceNotFoundException("Candidature introuvable"));
 
         if (application.getStatut() != ApplicationStatut.EN_ATTENTE
                 || decisionRepo.existsByApplication_Id(applicationId)) {
-            throw new ActionNotAllowed("Une décision a déjà été prise pour cette candidature");
+            throw new BusinessRuleException("Une décision a déjà été prise pour cette candidature");
         }
 
         if (decisionType == DecisionType.ACCEPTED) {
 
              if (application.getCurrentStage().getStageType() != WorkflowStageType.DECISION_FINALE) {
-                throw new ActionNotAllowed("L'acceptation est autorisée uniquement à l'étape de décision finale");
+                throw new BusinessRuleException("L'acceptation est autorisée uniquement à l'étape de décision finale");
+            }
+            if (!interviewRepo.existsByApplication_IdAndStatut(applicationId, InterviewStatut.COMPLETED)) {
+                throw new BusinessRuleException("Impossible d'accepter sans entretien termine");
+            }
+            if (!evaluationRepo.existsByApplication_Id(applicationId)) {
+                throw new BusinessRuleException("Impossible d'accepter sans evaluation technique");
             }
             application.setStatut(ApplicationStatut.ACCEPTE);
         } else {

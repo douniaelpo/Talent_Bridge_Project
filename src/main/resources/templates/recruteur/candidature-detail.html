@@ -14,7 +14,7 @@
 
             <a th:href="@{/recruteur/candidatures}">&larr; Retour aux candidatures</a>
 
-            <h1 th:text="'Candidature #' + ${candidature.id} + ' - ' + ${candidature.candidat.utilisateur.prenom} + ' ' + ${candidature.candidat.utilisateur.nom}"></h1>
+            <h1 th:text="'Candidature #' + ${candidature.id} + ' - ' + (${candidature.anonymise} ? 'Candidat anonymise' : (${candidature.candidat.utilisateur.prenom} + ' ' + ${candidature.candidat.utilisateur.nom}))"></h1>
             <p class="sous-titre">
                 Offre : <span th:text="${candidature.offreVersion.title}"></span> (version <span th:text="${candidature.offreVersion.versionNumber}"></span>)
                 - recue le <span th:text="${#temporals.format(candidature.applicationDate, 'dd/MM/yyyy')}"></span>
@@ -23,7 +23,7 @@
             <table style="max-width: 500px;">
                 <tr><th>Etape actuelle</th><td th:text="${candidature.currentStage.nom} + ' (' + ${candidature.currentStage.stageType} + ')'"></td></tr>
                 <tr><th>Statut</th><td th:class="'statut-' + ${candidature.statut}" th:text="${candidature.statut}"></td></tr>
-                <tr><th>Email</th><td th:text="${candidature.candidat.utilisateur.email}"></td></tr>
+                <tr><th>Email</th><td th:text="${candidature.anonymise} ? '-' : ${candidature.candidat.utilisateur.email}"></td></tr>
                 <tr><th>Source</th><td th:text="${candidature.source}"></td></tr>
             </table>
 
@@ -45,6 +45,44 @@
                             th:text="${#temporals.format(d.startDateTime, 'dd/MM/yyyy HH:mm')} + ' -> ' + ${#temporals.format(d.endDateTime, 'HH:mm')}"></li>
                     </ul>
                     <p class="vide" th:if="${dispoCandidat.isEmpty()}">Le candidat n'a pas encore donne de disponibilites.</p>
+
+                    <form class="encadre" th:action="@{/recruteur/candidatures/{id}(id=${candidature.id})}" method="get">
+                        <div class="ligne-form">
+                            <div>
+                                <label>Evaluateur</label>
+                                <select name="evaluateurId" required>
+                                    <option value="">-- choisir --</option>
+                                    <option th:each="ev : ${evaluateurs}" th:value="${ev.id}" th:text="${ev.prenom} + ' ' + ${ev.nom}"
+                                            th:selected="${ev.id == evaluateurChoisi}"></option>
+                                </select>
+                            </div>
+                            <div><label>Duree (minutes)</label><input type="number" name="duree" min="15" th:value="${duree}"></div>
+                        </div>
+                        <button type="submit" class="btn">Chercher des creneaux communs</button>
+                    </form>
+
+                    <div th:if="${creneaux != null}">
+                        <table>
+                            <tr><th>Date</th><th>Debut</th><th>Fin</th><th></th></tr>
+                            <tr th:each="c : ${creneaux}">
+                                <td th:text="${#temporals.format(c.date, 'dd/MM/yyyy')}"></td>
+                                <td th:text="${c.debut}"></td>
+                                <td th:text="${c.fin}"></td>
+                                <td>
+                                    <form th:action="@{/recruteur/candidatures/{id}/entretiens(id=${candidature.id})}" method="post">
+                                        <input type="hidden" name="applicationId" th:value="${candidature.id}">
+                                        <input type="hidden" name="workflowStageId" th:value="${candidature.currentStage.id}">
+                                        <input type="hidden" name="evaluateurId" th:value="${evaluateurChoisi}">
+                                        <input type="hidden" name="date" th:value="${c.date}">
+                                        <input type="hidden" name="horaireInterview" th:value="${c.debut}">
+                                        <input type="hidden" name="horaireFin" th:value="${c.fin}">
+                                        <button type="submit" class="btn btn-petit">Reserver</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        </table>
+                        <p class="vide" th:if="${creneaux.isEmpty()}">Aucun creneau commun.</p>
+                    </div>
 
                     <form class="encadre" th:action="@{/recruteur/candidatures/{id}/entretiens(id=${candidature.id})}" th:object="${entretien}" method="post">
                         <input type="hidden" th:field="*{applicationId}">

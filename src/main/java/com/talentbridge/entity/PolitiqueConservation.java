@@ -6,7 +6,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 @Entity
-@Table(name = "PolitiqueConservation")
+@Table(name = "POLITIQUES_CONSERVATION")
 @Data
 @NoArgsConstructor
 @AllArgsConstructor

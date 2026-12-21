@@ -12,7 +12,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import static com.talentbridge.service.UtilisateurConnecte.*;
+import static com.talentbridge.enums.RoleType.*;
 
 @Controller
 @RequiredArgsConstructor
@@ -26,7 +26,7 @@ public class RecruteurWorkflowWebController {
 
     @GetMapping
     public String liste(Model model) {
-        Long organisationId = utilisateurConnecte.getAppartenance(RECRUTEUR, MANAGER, ADMIN).getOrganisation().getId();
+        Long organisationId = utilisateurConnecte.getAppartenance(RECRUITER, COMPANY_MANAGER).getOrganisation().getId();
         model.addAttribute("workflows", workflowService.getWorkflowsByOrganisation(organisationId));
         model.addAttribute("workflow", new WorkflowRequest());
         return "recruteur/workflows";
@@ -36,7 +36,7 @@ public class RecruteurWorkflowWebController {
 
     @PostMapping
     public String creer(@ModelAttribute("workflow") WorkflowRequest workflow, RedirectAttributes redirect) {
-        Long organisationId = utilisateurConnecte.getAppartenance(MANAGER, ADMIN).getOrganisation().getId();
+        Long organisationId = utilisateurConnecte.getAppartenance(COMPANY_MANAGER).getOrganisation().getId();
 
         try {
             OrganisationWorkflow cree = workflowService.creerWorkflow(organisationId, workflow.getNom(), workflow.getDescription());
@@ -51,7 +51,7 @@ public class RecruteurWorkflowWebController {
 
     @GetMapping("/{workflowId}")
     public String detail(@PathVariable Long workflowId, Model model) {
-        Long organisationId = utilisateurConnecte.getAppartenance(RECRUTEUR, MANAGER, ADMIN).getOrganisation().getId();
+        Long organisationId = utilisateurConnecte.getAppartenance(RECRUITER, COMPANY_MANAGER).getOrganisation().getId();
         model.addAttribute("workflow", workflowService.getWorkflowById(workflowId, organisationId));
         model.addAttribute("etapes", workflowService.getEtapes(workflowId, organisationId));
         model.addAttribute("etape", new EtapeRequest());
@@ -64,7 +64,7 @@ public class RecruteurWorkflowWebController {
     @PostMapping("/{workflowId}/etapes")
     public String ajouterEtape(@PathVariable Long workflowId, @ModelAttribute("etape") EtapeRequest etape,
                                RedirectAttributes redirect) {
-        Long organisationId = utilisateurConnecte.getAppartenance(MANAGER, ADMIN).getOrganisation().getId();
+        Long organisationId = utilisateurConnecte.getAppartenance(COMPANY_MANAGER).getOrganisation().getId();
 
         try {
             workflowService.ajouterEtape(organisationId, workflowId, etape.getNom(), etape.getStageType(), etape.getOrdre());
@@ -78,7 +78,7 @@ public class RecruteurWorkflowWebController {
 
     @PostMapping("/{workflowId}/activer")
     public String activer(@PathVariable Long workflowId, RedirectAttributes redirect) {
-        Long organisationId = utilisateurConnecte.getAppartenance(MANAGER, ADMIN).getOrganisation().getId();
+        Long organisationId = utilisateurConnecte.getAppartenance(COMPANY_MANAGER).getOrganisation().getId();
 
         try {
             workflowService.activerWorkflow(organisationId, workflowId);

@@ -11,7 +11,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import static com.talentbridge.service.UtilisateurConnecte.*;
+import static com.talentbridge.enums.RoleType.*;
 
 @Controller
 @RequiredArgsConstructor
@@ -55,7 +55,7 @@ public class RecruteurMatchingWebController {
 
     @PostMapping("/calculer")
     public String calculer(@RequestParam Long candidateId, @RequestParam Long offerVersionId,
-                           @RequestParam Long criteriaVersionId, RedirectAttributes redirect) {
+                           @RequestParam(required = false) Long criteriaVersionId, RedirectAttributes redirect) {
         try {
             matchingService.calculate(candidateId, offerVersionId, criteriaVersionId, organisation());
             redirect.addFlashAttribute("message", "Score calcule.");
@@ -68,6 +68,6 @@ public class RecruteurMatchingWebController {
 
 
     private Long organisation() {
-        return utilisateurConnecte.getAppartenance(RECRUTEUR, MANAGER, ADMIN).getOrganisation().getId();
+        return utilisateurConnecte.getAppartenance(RECRUITER, COMPANY_MANAGER).getOrganisation().getId();
     }
 }

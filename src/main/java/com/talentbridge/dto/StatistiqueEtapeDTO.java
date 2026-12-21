@@ -16,4 +16,5 @@ public class StatistiqueEtapeDTO {
     private String nomEtape;
     private int ordre;
     private long nombreCandidatures;
+    private Double tauxPassage;
 }

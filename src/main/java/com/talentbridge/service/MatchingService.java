@@ -22,6 +22,8 @@ public class MatchingService {
     private final JobOfferVersionRepository offerVersionRepository;
     private final RequiredCompetencyRepository competencyRepository;
     private final CandidateSkillProvider candidateSkillProvider;
+    private final OrganisationRepository organisationRepository;
+    private final CandidateProfileRepository candidateProfileRepository;
 
     public MatchingService(
             MatchingCriteriaRepository criteriaRepository,
@@ -29,7 +31,9 @@ public class MatchingService {
             MatchingResultRepository resultRepository,
             JobOfferVersionRepository offerVersionRepository,
             RequiredCompetencyRepository competencyRepository,
-            CandidateSkillProvider candidateSkillProvider) {
+            CandidateSkillProvider candidateSkillProvider,
+            OrganisationRepository organisationRepository,
+            CandidateProfileRepository candidateProfileRepository) {
 
         this.criteriaRepository = criteriaRepository;
         this.criteriaVersionRepository = criteriaVersionRepository;
@@ -37,6 +41,8 @@ public class MatchingService {
         this.offerVersionRepository = offerVersionRepository;
         this.competencyRepository = competencyRepository;
         this.candidateSkillProvider = candidateSkillProvider;
+        this.organisationRepository = organisationRepository;
+        this.candidateProfileRepository = candidateProfileRepository;
     }
 
     @Transactional
@@ -50,7 +56,7 @@ public class MatchingService {
 
         MatchingCriteria criteria = new MatchingCriteria();
 
-        criteria.setOrganizationId(organizationId);
+        criteria.setOrganisation(organisationRepository.getReferenceById(organizationId));
         criteria.setName(request.getName());
         criteria.setCurrentVersionNumber(1);
 
@@ -90,7 +96,7 @@ public class MatchingService {
     private MatchingCriteria getCriteria(Long criteriaId, Long organizationId) {
 
         return criteriaRepository.findById(criteriaId)
-                .filter(c -> c.getOrganizationId().equals(organizationId))
+                .filter(c -> c.getOrganisation().getId().equals(organizationId))
                 .orElseThrow(() ->
                         new ResourceNotFoundException("Matching criteria not found")
                 );
@@ -138,13 +144,21 @@ public class MatchingService {
             Long organizationId) {
 
         JobOfferVersion offerVersion = offerVersionRepository.findById(offerVersionId)
-                .filter(v -> v.getOffer().getOrganizationId().equals(organizationId))
+                .filter(v -> v.getOffer().getOrganisation().getId().equals(organizationId))
                 .orElseThrow(() ->
                         new ResourceNotFoundException("Offer version not found")
                 );
 
+        if (criteriaVersionId == null && offerVersion.getCriteriaVersion() != null) {
+            criteriaVersionId = offerVersion.getCriteriaVersion().getId();
+        }
+
+        if (criteriaVersionId == null) {
+            throw new BusinessRuleException("This offer version has no matching criteria");
+        }
+
         MatchingCriteriaVersion criteriaVersion = criteriaVersionRepository.findById(criteriaVersionId)
-                .filter(v -> v.getCriteria().getOrganizationId().equals(organizationId))
+                .filter(v -> v.getCriteria().getOrganisation().getId().equals(organizationId))
                 .orElseThrow(() ->
                         new ResourceNotFoundException("Criteria version not found")
                 );
@@ -221,8 +235,8 @@ public class MatchingService {
 
         MatchingResult result = new MatchingResult();
 
-        result.setOrganizationId(organizationId);
-        result.setCandidateId(candidateId);
+        result.setOrganisation(organisationRepository.getReferenceById(organizationId));
+        result.setCandidat(candidateProfileRepository.getReferenceById(candidateId));
         result.setOfferVersion(offerVersion);
         result.setCriteriaVersion(criteriaVersion);
         result.setTotalScore(totalScore);
@@ -251,7 +265,7 @@ public class MatchingService {
     public List<MatchingResultResponse> getResultsByOfferVersion(Long offerVersionId, Long organizationId) {
 
         offerVersionRepository.findById(offerVersionId)
-                .filter(v -> v.getOffer().getOrganizationId().equals(organizationId))
+                .filter(v -> v.getOffer().getOrganisation().getId().equals(organizationId))
                 .orElseThrow(() ->
                         new ResourceNotFoundException("Offer version not found")
                 );
@@ -267,7 +281,7 @@ public class MatchingService {
     public List<MatchingResultResponse> getResultsByCandidate(Long candidateId, Long organizationId) {
 
         return resultRepository
-                .findByCandidateIdAndOrganizationId(candidateId, organizationId)
+                .findByCandidatIdAndOrganisationId(candidateId, organizationId)
                 .stream()
                 .map(this::toResponse)
                 .toList();
@@ -281,7 +295,7 @@ public class MatchingService {
 
         return new MatchingResultResponse(
                 result.getId(),
-                result.getCandidateId(),
+                result.getCandidat().getId(),
                 result.getOfferVersion().getId(),
                 result.getCriteriaVersion().getId(),
                 result.getTotalScore(),

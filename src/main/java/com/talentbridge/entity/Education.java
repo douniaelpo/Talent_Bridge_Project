@@ -4,11 +4,12 @@ package com.talentbridge.entity;
 import java.time.LocalDate;
 
 import com.talentbridge.entity.CandidateProfile;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
 
 @Entity
-@Table(name = "EDUCATION")
+@Table(name = "EDUCATIONS")
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -26,6 +27,7 @@ public class Education {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "candidate_profile_id", nullable = false)
+    @JsonIgnore
     private CandidateProfile candidateProfile;
 
     @Column(nullable = false, length = 150)

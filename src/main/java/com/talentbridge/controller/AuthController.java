@@ -24,7 +24,6 @@ public class AuthController {
         this.authService = authService;
     }
 
-    // INSCRIPTION
     @PostMapping("/register")
     public ResponseEntity<String> inscrire(
             @Valid @RequestBody InscriptionDTO dto) {
@@ -36,7 +35,6 @@ public class AuthController {
         );
     }
 
-    // CONNEXION
     @PostMapping("/login")
     public ResponseEntity<Map<String, String>> connecter(
             @Valid @RequestBody LoginDTO dto) {

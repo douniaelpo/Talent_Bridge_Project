@@ -26,7 +26,7 @@ public class JwtService {
 
         Instant now = Instant.now();
 
-        String role = "ROLE_" + appartenance.getRole().getNomRole();
+        String role = "ROLE_" + appartenance.getRole().name();
 
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .issuer("talentbridge")
@@ -34,7 +34,6 @@ public class JwtService {
                 .expiresAt(now.plus(24, ChronoUnit.HOURS))
                 .subject(utilisateur.getEmail())
                 .claim("userId", utilisateur.getId())
-                .claim("organizationId", appartenance.getOrganisation().getId())
                 .claim("roles", role)
                 .build();
 

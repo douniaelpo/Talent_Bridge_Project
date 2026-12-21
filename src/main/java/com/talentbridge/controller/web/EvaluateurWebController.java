@@ -16,7 +16,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.util.ArrayList;
 import java.util.List;
 
-import static com.talentbridge.service.UtilisateurConnecte.*;
+import static com.talentbridge.enums.RoleType.*;
 
 @Controller
 @RequiredArgsConstructor
@@ -32,7 +32,7 @@ public class EvaluateurWebController {
 
     @GetMapping("/entretiens")
     public String mesEntretiens(Model model) {
-        Appartenance appartenance = utilisateurConnecte.getAppartenance(EVALUATEUR);
+        Appartenance appartenance = utilisateurConnecte.getAppartenance(EVALUATOR);
 
         List<Interview> mesEntretiens = new ArrayList<>();
         for (Interview interview : interviewService.getAllInterviews(appartenance.getOrganisation().getId())) {
@@ -49,7 +49,7 @@ public class EvaluateurWebController {
 
     @PostMapping("/entretiens/{id}/terminer")
     public String terminer(@PathVariable Long id, RedirectAttributes redirect) {
-        Appartenance appartenance = utilisateurConnecte.getAppartenance(EVALUATEUR);
+        Appartenance appartenance = utilisateurConnecte.getAppartenance(EVALUATOR);
 
         try {
             interviewService.terminerInterview(id, appartenance.getOrganisation().getId());
@@ -64,7 +64,7 @@ public class EvaluateurWebController {
 
     @GetMapping("/evaluations")
     public String mesEvaluations(Model model) {
-        Appartenance appartenance = utilisateurConnecte.getAppartenance(EVALUATEUR);
+        Appartenance appartenance = utilisateurConnecte.getAppartenance(EVALUATOR);
         model.addAttribute("evaluations", evaluationService.getEvaluationsByEvaluateurId(
                 appartenance.getUtilisateur().getId(), appartenance.getOrganisation().getId()));
         return "evaluateur/evaluations";
@@ -74,7 +74,7 @@ public class EvaluateurWebController {
 
     @GetMapping("/evaluations/nouvelle")
     public String nouvelleEvaluation(@RequestParam Long applicationId, Model model) {
-        Appartenance appartenance = utilisateurConnecte.getAppartenance(EVALUATEUR);
+        Appartenance appartenance = utilisateurConnecte.getAppartenance(EVALUATOR);
         Application candidature = applicationService.getApplicationById(applicationId, appartenance.getOrganisation().getId());
 
         EvaluationRequest evaluation = new EvaluationRequest();
@@ -91,7 +91,7 @@ public class EvaluateurWebController {
 
     @PostMapping("/evaluations")
     public String enregistrer(@ModelAttribute("evaluation") EvaluationRequest request, RedirectAttributes redirect) {
-        Appartenance appartenance = utilisateurConnecte.getAppartenance(EVALUATEUR);
+        Appartenance appartenance = utilisateurConnecte.getAppartenance(EVALUATOR);
 
         Application application = new Application();
         application.setId(request.getApplicationId());

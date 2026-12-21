@@ -8,7 +8,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 @Entity
-@Table(name = "AUDIT_LOG")
+@Table(name = "AUDIT_LOGS")
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -25,7 +25,7 @@ public class Journal {
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "utilsateur_id")
+    @JoinColumn(name = "utilisateur_id")
     private Utilisateur utilisateur;
 
     @Column(nullable = false, length = 100)

@@ -1,26 +1,27 @@
 package com.talentbridge.controller;
 
-import com.talentbridge.service.CurrentOrganisation;
+import com.talentbridge.service.UtilisateurConnecte;
 import com.talentbridge.entity.SkillCategory;
 import com.talentbridge.service.SkillCategoryService;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+import static com.talentbridge.enums.RoleType.*;
+
 @RestController
 @RequestMapping("/talentbridge/skillCategories")
-@CrossOrigin(origins = "http://localhost:3000")
 public class SkillCategoryController {
 
     private final SkillCategoryService service;
-    private final CurrentOrganisation currentOrganisation;
+    private final UtilisateurConnecte utilisateurConnecte;
 
     public SkillCategoryController(
             SkillCategoryService service,
-            CurrentOrganisation currentOrganisation) {
+            UtilisateurConnecte utilisateurConnecte) {
 
         this.service = service;
-        this.currentOrganisation = currentOrganisation;
+        this.utilisateurConnecte = utilisateurConnecte;
     }
 
     @GetMapping
@@ -31,7 +32,7 @@ public class SkillCategoryController {
     @PostMapping
     public SkillCategory createCategory(
             @RequestBody SkillCategory category) {
-        currentOrganisation.staffId();
+        utilisateurConnecte.getAppartenance(RECRUITER, COMPANY_MANAGER, PLATFORM_ADMIN);
         return service.createCategory(category);
     }
 
@@ -42,7 +43,7 @@ public class SkillCategoryController {
 
     @DeleteMapping("/{id}")
     public void deleteCategory(@PathVariable Long id) {
-        currentOrganisation.staffId();
+        utilisateurConnecte.getAppartenance(RECRUITER, COMPANY_MANAGER, PLATFORM_ADMIN);
         service.deleteCategory(id);
     }
 }

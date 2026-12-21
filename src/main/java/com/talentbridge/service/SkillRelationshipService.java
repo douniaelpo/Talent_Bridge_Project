@@ -53,7 +53,6 @@ public class SkillRelationshipService {
         return repository.save(relationship);
     }
 
-    // relationships where the skill is the source or the target
     public List<SkillRelationship> getRelationshipsOfSkill(Long skillId) {
 
         List<SkillRelationship> result =

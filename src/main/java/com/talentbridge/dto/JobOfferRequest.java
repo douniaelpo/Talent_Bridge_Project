@@ -31,4 +31,6 @@ public class JobOfferRequest {
     @NotNull
     private ContractType contractType;
 
+    private Long criteriaVersionId;
+
 }

@@ -47,7 +47,12 @@
         <a th:href="@{/disponibilites}">Mes disponibilites</a>
     </div>
 
-    <div th:if="${roleConnecte == 'RECRUITER' or roleConnecte == 'COMPANY_MANAGER' or roleConnecte == 'PLATFORM_ADMIN'}">
+    <div th:if="${roleConnecte == 'PLATFORM_ADMIN'}">
+        <h2>Administration</h2>
+        <a th:href="@{/admin/organisations}">Organisations</a>
+    </div>
+
+    <div th:if="${roleConnecte == 'RECRUITER' or roleConnecte == 'COMPANY_MANAGER'}">
         <h2>Espace recruteur</h2>
         <a th:href="@{/recruteur/tableau-de-bord}">Tableau de bord</a>
         <a th:href="@{/recruteur/candidatures}">Candidatures</a>
@@ -56,6 +61,8 @@
         <a th:href="@{/recruteur/competences}">Competences</a>
         <a th:href="@{/recruteur/matching}">Matching</a>
         <a th:href="@{/recruteur/workflows}">Processus de recrutement</a>
+        <a th:if="${roleConnecte == 'COMPANY_MANAGER'}" th:href="@{/recruteur/equipe}">Mon equipe</a>
+        <a th:if="${roleConnecte == 'COMPANY_MANAGER'}" th:href="@{/recruteur/conservation}">Conservation des donnees</a>
     </div>
 </aside>
 

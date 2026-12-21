@@ -3,11 +3,12 @@ package com.talentbridge.entity;
 import java.time.LocalDateTime;
 
 import com.talentbridge.entity.CandidateProfile;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
 
 @Entity
-@Table(name = "CV_DOCUMENT")
+@Table(name = "CV_DOCUMENTS")
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -24,6 +25,7 @@ public class CvDocument {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "candidate_profile_id", nullable = false)
+    @JsonIgnore
     private CandidateProfile candidateProfile;
 
     @Column(name = "file_name", nullable = false)
@@ -32,6 +34,7 @@ public class CvDocument {
     @Column(name = "content_type")
     private String contentType;
 
+    @JsonIgnore
     @Lob
     @Column(name = "file_content", nullable = false)
     private byte[] fileContent;

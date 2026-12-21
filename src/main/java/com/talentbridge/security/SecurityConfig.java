@@ -17,7 +17,6 @@ public class SecurityConfig {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
     }
 
-    // API REST (/talentbridge/**) : JWT, sans session
     @Bean
     @Order(1)
     public SecurityFilterChain apiSecurityFilterChain(HttpSecurity http) throws Exception {
@@ -28,7 +27,7 @@ public class SecurityConfig {
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 )
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/talentbridge/**").permitAll()
+                        .requestMatchers("/talentbridge/auth/**").permitAll()
                         .anyRequest().authenticated()
                 )
                 .httpBasic(basic -> basic.disable())
@@ -41,7 +40,6 @@ public class SecurityConfig {
         return http.build();
     }
 
-    // pages Thymeleaf : login classique avec session
     @Bean
     @Order(2)
     public SecurityFilterChain webSecurityFilterChain(HttpSecurity http) throws Exception {
@@ -53,7 +51,8 @@ public class SecurityConfig {
                         .requestMatchers("/candidat/**").hasRole("CANDIDATE")
                         .requestMatchers("/evaluateur/**").hasRole("EVALUATOR")
                         .requestMatchers("/disponibilites/**").hasAnyRole("CANDIDATE", "EVALUATOR")
-                        .requestMatchers("/recruteur/**").hasAnyRole("RECRUITER", "COMPANY_MANAGER", "PLATFORM_ADMIN")
+                        .requestMatchers("/recruteur/**").hasAnyRole("RECRUITER", "COMPANY_MANAGER")
+                        .requestMatchers("/admin/**").hasRole("PLATFORM_ADMIN")
                         .anyRequest().authenticated()
                 )
                 .formLogin(form -> form
