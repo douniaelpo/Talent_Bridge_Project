@@ -21,9 +21,35 @@
                 - <span th:text="${courante.location}"></span>, <span th:text="${courante.contractType}"></span>
             </p>
 
-            <form th:if="${offre.status.name() == 'DRAFT'}" th:action="@{/recruteur/offres/{id}/publier(id=${offre.id})}" method="post">
-                <button type="submit" class="btn btn-principal">Publier l'offre</button>
-            </form>
+            <p th:if="${courante.criteriaVersion != null}">Criteres de matching :
+                <strong th:text="${courante.criteriaVersion.criteria.name} + ' (version ' + ${courante.criteriaVersion.versionNumber} + ')'"></strong></p>
+            <p class="vide" th:if="${courante.criteriaVersion == null}">Aucun critere de matching pour cette version.</p>
+
+            <div class="ligne-boutons">
+                <form th:if="${offre.status.name() == 'DRAFT'}" th:action="@{/recruteur/offres/{id}/publier(id=${offre.id})}" method="post">
+                    <button type="submit" class="btn btn-principal">Publier l'offre</button>
+                </form>
+                <form th:if="${offre.status.name() == 'PUBLISHED'}" th:action="@{/recruteur/offres/{id}/depublier(id=${offre.id})}" method="post">
+                    <button type="submit" class="btn">Depublier l'offre</button>
+                </form>
+                <form th:action="@{/recruteur/offres/{id}/supprimer(id=${offre.id})}" method="post">
+                    <button type="submit" class="btn" onclick="return confirm('Supprimer cette offre ?')">Supprimer l'offre</button>
+                </form>
+            </div>
+
+            <h2>Candidatures pour cette offre</h2>
+            <table>
+                <tr><th>Candidat</th><th>Version</th><th>Etape</th><th>Statut</th><th>Score matching</th><th></th></tr>
+                <tr th:each="c : ${candidatures}">
+                    <td th:text="${c.anonymise} ? 'Candidat anonymise' : (${c.candidat.utilisateur.prenom} + ' ' + ${c.candidat.utilisateur.nom})"></td>
+                    <td th:text="'v' + ${c.offreVersion.versionNumber}"></td>
+                    <td th:text="${c.currentStage.nom}"></td>
+                    <td th:class="'statut-' + ${c.statut}" th:text="${c.statut}"></td>
+                    <td th:text="${scores[c.id] != null} ? ${#numbers.formatDecimal(scores[c.id], 1, 1)} : '-'"></td>
+                    <td><a th:href="@{/recruteur/candidatures/{id}(id=${c.id})}">Ouvrir</a></td>
+                </tr>
+            </table>
+            <p class="vide" th:if="${candidatures.isEmpty()}">Aucune candidature pour cette offre.</p>
 
             <h2>Competences demandees (version <span th:text="${courante.versionNumber}"></span>)</h2>
             <table>
@@ -95,7 +121,12 @@
                         </select>
                     </div>
                     <div><label>Experience min.</label><input type="number" min="0" th:field="*{minExperienceYears}"></div>
-                    <div><label>Id version des criteres (vide = garder les memes)</label><input type="number" th:field="*{criteriaVersionId}"></div>
+                    <div><label>Criteres de matching (vide = garder les memes)</label>
+                        <select th:field="*{criteriaVersionId}">
+                            <option value="">-- aucun --</option>
+                            <option th:each="v : ${criteres}" th:value="${v.id}"
+                                    th:text="${v.criteria.name} + ' (version ' + ${v.versionNumber} + ', obligatoire x' + ${v.mandatorySkillMultiplier} + ', optionnel x' + ${v.optionalSkillMultiplier} + ')'"></option>
+                        </select></div>
                 </div>
                 <label>Description</label>
                 <textarea th:field="*{description}"></textarea>

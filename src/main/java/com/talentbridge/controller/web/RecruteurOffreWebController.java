@@ -2,11 +2,15 @@ package com.talentbridge.controller.web;
 
 import com.talentbridge.dto.JobOfferRequest;
 import com.talentbridge.dto.RequiredCompetencyRequest;
+import com.talentbridge.dto.MatchingResultResponse;
+import com.talentbridge.entity.Application;
 import com.talentbridge.entity.JobOffer;
 import com.talentbridge.entity.JobOfferVersion;
 import com.talentbridge.enums.ContractType;
 import com.talentbridge.enums.ProficiencyLevel;
+import com.talentbridge.service.ApplicationService;
 import com.talentbridge.service.JobOfferService;
+import com.talentbridge.service.MatchingService;
 import com.talentbridge.service.RequiredCompetencyService;
 import com.talentbridge.service.SkillService;
 import com.talentbridge.service.UtilisateurConnecte;
@@ -18,6 +22,7 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -33,6 +38,8 @@ public class RecruteurOffreWebController {
     private final RequiredCompetencyService competencyService;
     private final SkillService skillService;
     private final UtilisateurConnecte utilisateurConnecte;
+    private final MatchingService matchingService;
+    private final ApplicationService applicationService;
 
 
 
@@ -57,6 +64,7 @@ public class RecruteurOffreWebController {
     public String nouvelle(Model model) {
         model.addAttribute("offre", new JobOfferRequest());
         model.addAttribute("contrats", ContractType.values());
+        model.addAttribute("criteres", matchingService.getAllCriteriaVersions(organisation()));
         return "recruteur/offre-form";
     }
 
@@ -66,6 +74,7 @@ public class RecruteurOffreWebController {
     public String creer(@Valid @ModelAttribute("offre") JobOfferRequest offre, BindingResult result, Model model) {
         if (result.hasErrors()) {
             model.addAttribute("contrats", ContractType.values());
+            model.addAttribute("criteres", matchingService.getAllCriteriaVersions(organisation()));
             return "recruteur/offre-form";
         }
 
@@ -98,6 +107,25 @@ public class RecruteurOffreWebController {
         model.addAttribute("contrats", ContractType.values());
         model.addAttribute("competence", new RequiredCompetencyRequest());
         model.addAttribute("nouvelleVersion", nouvelleVersion);
+        model.addAttribute("criteres", matchingService.getAllCriteriaVersions(organisationId));
+
+        List<Application> candidatures = new ArrayList<>();
+        Map<Long, Double> scores = new HashMap<>();
+
+        for (Application a : applicationService.getAllApplications(organisationId)) {
+            if (a.getOffreVersion().getOffer().getId().equals(id)) {
+                candidatures.add(a);
+                MatchingResultResponse r = matchingService.getDernierResultat(a.getCandidat().getId(), a.getOffreVersion().getId(), organisationId);
+                if (r != null) {
+                    scores.put(a.getId(), r.getTotalScore());
+                }
+            }
+        }
+
+        candidatures.sort((a, b) -> Double.compare(scores.getOrDefault(b.getId(), -1.0), scores.getOrDefault(a.getId(), -1.0)));
+
+        model.addAttribute("candidatures", candidatures);
+        model.addAttribute("scores", scores);
         return "recruteur/offre-detail";
     }
 
@@ -115,6 +143,29 @@ public class RecruteurOffreWebController {
     }
 
 
+
+    @PostMapping("/{id}/depublier")
+    public String depublier(@PathVariable Long id, RedirectAttributes redirect) {
+        try {
+            jobOfferService.unpublishOffer(id, organisation());
+            redirect.addFlashAttribute("message", "Offre depubliee : les candidats ne la voient plus.");
+        } catch (RuntimeException e) {
+            redirect.addFlashAttribute("erreur", e.getMessage());
+        }
+        return "redirect:/recruteur/offres/" + id;
+    }
+
+    @PostMapping("/{id}/supprimer")
+    public String supprimer(@PathVariable Long id, RedirectAttributes redirect) {
+        try {
+            jobOfferService.deleteOffer(id, organisation());
+            redirect.addFlashAttribute("message", "Offre supprimee.");
+            return "redirect:/recruteur/offres";
+        } catch (RuntimeException e) {
+            redirect.addFlashAttribute("erreur", e.getMessage());
+            return "redirect:/recruteur/offres/" + id;
+        }
+    }
 
     @PostMapping("/{id}/versions")
     public String nouvelleVersion(@PathVariable Long id, @Valid @ModelAttribute("nouvelleVersion") JobOfferRequest request,

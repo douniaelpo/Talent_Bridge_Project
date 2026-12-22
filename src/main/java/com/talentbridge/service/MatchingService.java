@@ -262,6 +262,11 @@ public class MatchingService {
     }
 
     @Transactional(readOnly = true)
+    public List<MatchingCriteriaVersion> getAllCriteriaVersions(Long organizationId) {
+        return criteriaVersionRepository.findByCriteriaOrganisationIdOrderByIdDesc(organizationId);
+    }
+
+    @Transactional(readOnly = true)
     public List<MatchingResultResponse> getResultsByOfferVersion(Long offerVersionId, Long organizationId) {
 
         offerVersionRepository.findById(offerVersionId)
@@ -287,6 +292,20 @@ public class MatchingService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
+    public MatchingResultResponse getDernierResultat(Long candidateId, Long offerVersionId, Long organizationId) {
+
+        MatchingResultResponse dernier = null;
+
+        for (MatchingResultResponse r : getResultsByCandidate(candidateId, organizationId)) {
+            if (r.getOfferVersionId().equals(offerVersionId)
+                    && (dernier == null || r.getCalculatedAt().isAfter(dernier.getCalculatedAt()))) {
+                dernier = r;
+            }
+        }
+        return dernier;
+    }
+
     private MatchingResultResponse toResponse(MatchingResult result) {
 
         List<String> lines = result.getBreakdown() == null
@@ -302,7 +321,8 @@ public class MatchingService {
                 result.getMissingMandatorySkills(),
                 lines,
                 result.getCandidateSnapshot(),
-                result.getCalculatedAt()
+                result.getCalculatedAt(),
+                result.getCandidat().getUtilisateur().getPrenom() + " " + result.getCandidat().getUtilisateur().getNom()
         );
     }
 }

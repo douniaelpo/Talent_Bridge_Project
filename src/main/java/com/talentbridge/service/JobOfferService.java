@@ -12,6 +12,8 @@ import com.talentbridge.repository.JobOfferRepository;
 import com.talentbridge.repository.JobOfferVersionRepository;
 import com.talentbridge.repository.OrganisationRepository;
 import com.talentbridge.repository.MatchingCriteriaVersionRepository;
+import com.talentbridge.repository.ApplicationRepository;
+import com.talentbridge.repository.MatchingResultRepository;
 import com.talentbridge.exception.ResourceNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,19 +29,25 @@ public class JobOfferService {
     private final RequiredCompetencyRepository competencyRepository;
     private final OrganisationRepository organisationRepository;
     private final MatchingCriteriaVersionRepository criteriaVersionRepository;
+    private final ApplicationRepository applicationRepository;
+    private final MatchingResultRepository resultRepository;
 
     public JobOfferService(
             JobOfferRepository offerRepository,
             JobOfferVersionRepository versionRepository,
             RequiredCompetencyRepository competencyRepository,
             OrganisationRepository organisationRepository,
-            MatchingCriteriaVersionRepository criteriaVersionRepository) {
+            MatchingCriteriaVersionRepository criteriaVersionRepository,
+            ApplicationRepository applicationRepository,
+            MatchingResultRepository resultRepository) {
 
         this.offerRepository = offerRepository;
         this.versionRepository = versionRepository;
         this.competencyRepository = competencyRepository;
         this.organisationRepository = organisationRepository;
         this.criteriaVersionRepository = criteriaVersionRepository;
+        this.applicationRepository = applicationRepository;
+        this.resultRepository = resultRepository;
     }
 
     @Transactional
@@ -166,6 +174,38 @@ public class JobOfferService {
         offer.setStatus(OfferStatus.PUBLISHED);
 
         return offerRepository.save(offer);
+    }
+
+    @Transactional
+    public JobOffer unpublishOffer(Long offerId, Long organizationId) {
+
+        JobOffer offer = getOfferById(offerId, organizationId);
+
+        if (offer.getStatus() != OfferStatus.PUBLISHED) {
+            throw new BusinessRuleException("This offer is not published");
+        }
+
+        offer.setStatus(OfferStatus.DRAFT);
+
+        return offerRepository.save(offer);
+    }
+
+    @Transactional
+    public void deleteOffer(Long offerId, Long organizationId) {
+
+        JobOffer offer = getOfferById(offerId, organizationId);
+
+        if (applicationRepository.existsByOffreVersion_Offer_Id(offerId)) {
+            throw new BusinessRuleException("Des candidats ont postule a cette offre : depubliez-la au lieu de la supprimer");
+        }
+
+        for (JobOfferVersion version : versionRepository.findByOfferIdOrderByVersionNumberDesc(offerId)) {
+            resultRepository.deleteAll(resultRepository.findByOfferVersionIdOrderByTotalScoreDesc(version.getId()));
+            competencyRepository.deleteAll(competencyRepository.findByOfferVersionIdOrderByIdAsc(version.getId()));
+            versionRepository.delete(version);
+        }
+
+        offerRepository.delete(offer);
     }
 
     private JobOfferVersion getCurrentVersion(JobOffer offer) {

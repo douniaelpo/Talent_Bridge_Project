@@ -51,6 +51,47 @@
                 <button type="submit" class="btn">Ajouter</button>
             </form>
 
+            <h2>Relations entre competences</h2>
+            <table>
+                <tr><th>Competence</th><th>Relation</th><th>Competence liee</th><th></th></tr>
+                <tr th:each="r : ${relations}">
+                    <td th:text="${r.sourceSkill.name}"></td>
+                    <td th:text="${r.relationshipType}"></td>
+                    <td th:text="${r.targetSkill.name}"></td>
+                    <td>
+                        <form th:action="@{/recruteur/competences/relations/{id}/supprimer(id=${r.id})}" method="post">
+                            <button type="submit" class="btn btn-petit">Supprimer</button>
+                        </form>
+                    </td>
+                </tr>
+            </table>
+            <p class="vide" th:if="${relations.isEmpty()}">Aucune relation.</p>
+            <form class="encadre" th:action="@{/recruteur/competences/relations}" th:object="${relation}" method="post">
+                <div class="ligne-form">
+                    <div>
+                        <label>Competence</label>
+                        <select th:field="*{sourceSkillId}" required>
+                            <option value="">-- choisir --</option>
+                            <option th:each="s : ${skills}" th:value="${s.id}" th:text="${s.name}"></option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Relation</label>
+                        <select th:field="*{relationshipType}">
+                            <option th:each="t : ${typesRelation}" th:value="${t}" th:text="${t}"></option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Competence liee</label>
+                        <select th:field="*{targetSkillId}" required>
+                            <option value="">-- choisir --</option>
+                            <option th:each="s : ${skills}" th:value="${s.id}" th:text="${s.name}"></option>
+                        </select>
+                    </div>
+                </div>
+                <button type="submit" class="btn">Ajouter la relation</button>
+            </form>
+
             <h2>Categories</h2>
             <ul>
                 <li th:each="c : ${categories}" th:text="${c.name}"></li>

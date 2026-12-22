@@ -323,3 +323,9 @@ td form {
         border-bottom: 1px solid #cfcacc;
     }
 }
+
+.ligne-boutons {
+    display: flex;
+    gap: 10px;
+    margin: 10px 0 20px 0;
+}

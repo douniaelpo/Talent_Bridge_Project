@@ -7,4 +7,6 @@ import java.util.List;
 
 public interface MatchingCriteriaVersionRepository extends JpaRepository<MatchingCriteriaVersion, Long> {
     List<MatchingCriteriaVersion> findByCriteriaIdOrderByVersionNumberDesc(Long criteriaId);
+
+    List<MatchingCriteriaVersion> findByCriteriaOrganisationIdOrderByIdDesc(Long organisationId);
 }

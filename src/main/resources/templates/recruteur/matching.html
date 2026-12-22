@@ -15,35 +15,65 @@
             <h1>Matching candidats / offres</h1>
             <div class="message">Le score aide a comparer les candidats, il ne decide jamais a la place du recruteur.</div>
 
-            <h2>Resultats pour une version d'offre</h2>
-            <form th:action="@{/recruteur/matching}" method="get" class="ligne-form" style="max-width: 400px;">
+            <h2>Resultats pour une offre</h2>
+            <form th:action="@{/recruteur/matching}" method="get" class="ligne-form" style="max-width: 600px;">
                 <div>
-                    <label>Id de la version d'offre</label>
-                    <input type="number" name="offerVersionId" th:value="${offerVersionId}">
+                    <label>Offre</label>
+                    <select name="offerVersionId" required>
+                        <option value="">-- choisir --</option>
+                        <option th:each="v : ${versions}" th:value="${v.id}" th:text="${v.title} + ' (version ' + ${v.versionNumber} + ')'"
+                                th:selected="${v.id == offerVersionId}"></option>
+                    </select>
                 </div>
                 <button type="submit" class="btn">Afficher</button>
             </form>
 
             <table th:if="${resultats != null}">
-                <tr><th>Candidat (id)</th><th>Score</th><th>Competence obligatoire manquante</th><th>Detail</th><th>Calcule le</th></tr>
+                <tr><th>Candidat</th><th>Score</th><th>Competence obligatoire manquante</th><th>Detail</th><th>Calcule le</th></tr>
                 <tr th:each="r : ${resultats}">
-                    <td th:text="${r.candidateId}"></td>
+                    <td th:text="${r.candidateName}"></td>
                     <td th:text="${#numbers.formatDecimal(r.totalScore, 1, 1)}"></td>
                     <td th:text="${r.missingMandatorySkills ? 'Oui' : 'Non'}"></td>
                     <td><div th:each="ligne : ${r.breakdown}" th:text="${ligne}"></div></td>
                     <td th:text="${#temporals.format(r.calculatedAt, 'dd/MM/yyyy HH:mm')}"></td>
                 </tr>
             </table>
+            <p class="vide" th:if="${resultats != null and resultats.isEmpty()}">Aucun score calcule pour cette offre.</p>
 
             <h2>Calculer un score</h2>
             <form class="encadre" th:action="@{/recruteur/matching/calculer}" method="post">
                 <div class="ligne-form">
-                    <div><label>Id candidat</label><input type="number" name="candidateId" required></div>
-                    <div><label>Id version d'offre</label><input type="number" name="offerVersionId" required></div>
-                    <div><label>Id version des criteres (vide = criteres de l'offre)</label><input type="number" name="criteriaVersionId"></div>
+                    <div>
+                        <label>Candidature</label>
+                        <select name="applicationId" required>
+                            <option value="">-- choisir --</option>
+                            <option th:each="c : ${candidatures}" th:value="${c.id}"
+                                    th:text="(${c.anonymise} ? 'Candidat anonymise' : (${c.candidat.utilisateur.prenom} + ' ' + ${c.candidat.utilisateur.nom})) + ' - ' + ${c.offreVersion.title} + ' (v' + ${c.offreVersion.versionNumber} + ')'"></option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Criteres (vide = ceux de l'offre)</label>
+                        <select name="criteriaVersionId">
+                            <option value="">-- criteres de l'offre --</option>
+                            <option th:each="v : ${criteres}" th:value="${v.id}" th:text="${v.criteria.name} + ' (version ' + ${v.versionNumber} + ')'"></option>
+                        </select>
+                    </div>
                 </div>
                 <button type="submit" class="btn btn-principal">Calculer</button>
             </form>
+
+            <h2>Criteres de matching</h2>
+            <table>
+                <tr><th>Nom</th><th>Version</th><th>Coef. obligatoire</th><th>Coef. optionnel</th><th>Cree le</th></tr>
+                <tr th:each="v : ${criteres}">
+                    <td th:text="${v.criteria.name}"></td>
+                    <td th:text="${v.versionNumber}"></td>
+                    <td th:text="${v.mandatorySkillMultiplier}"></td>
+                    <td th:text="${v.optionalSkillMultiplier}"></td>
+                    <td th:text="${#temporals.format(v.createdAt, 'dd/MM/yyyy')}"></td>
+                </tr>
+            </table>
+            <p class="vide" th:if="${criteres.isEmpty()}">Aucun critere pour le moment.</p>
 
             <h2>Nouveaux criteres de matching</h2>
             <form class="encadre" th:action="@{/recruteur/matching/criteres}" th:object="${critere}" method="post">
@@ -54,17 +84,6 @@
                 </div>
                 <button type="submit" class="btn">Creer</button>
             </form>
-
-            <h2>Aide : ids des candidatures</h2>
-            <table>
-                <tr><th>Candidat</th><th>Id candidat</th><th>Offre</th><th>Id version</th></tr>
-                <tr th:each="c : ${candidatures}">
-                    <td th:text="${c.anonymise} ? 'Candidat anonymise' : (${c.candidat.utilisateur.prenom} + ' ' + ${c.candidat.utilisateur.nom})"></td>
-                    <td th:text="${c.candidat.id}"></td>
-                    <td th:text="${c.offreVersion.title}"></td>
-                    <td th:text="${c.offreVersion.id}"></td>
-                </tr>
-            </table>
 
         </main>
     </div>

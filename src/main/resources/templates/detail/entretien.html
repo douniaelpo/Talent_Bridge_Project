@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<head th:replace="~{fragments/layout :: head('Entretien')}"></head>
+<body>
+<div class="page">
+
+    <header th:replace="~{fragments/layout :: entete}"></header>
+
+    <div class="contenu">
+        <aside th:replace="~{fragments/layout :: menu}"></aside>
+
+        <main>
+            <div th:replace="~{fragments/layout :: messages}"></div>
+
+            <a th:href="@{${retour}}">&larr; Retour</a>
+
+            <h1 th:text="'Entretien #' + ${entretien.id}"></h1>
+
+            <table style="max-width: 700px;">
+                <tr><th>Candidat</th><td th:text="${entretien.application.anonymise} ? 'Candidat anonymise' : (${entretien.application.candidat.utilisateur.prenom} + ' ' + ${entretien.application.candidat.utilisateur.nom})"></td></tr>
+                <tr><th>Offre</th><td th:text="${entretien.application.offreVersion.title} + ' (v' + ${entretien.application.offreVersion.versionNumber} + ')'"></td></tr>
+                <tr><th>Etape</th><td th:text="${entretien.workflowStage.nom}"></td></tr>
+                <tr><th>Evaluateur</th><td th:text="${entretien.evaluateur.prenom} + ' ' + ${entretien.evaluateur.nom}"></td></tr>
+                <tr><th>Date</th><td th:text="${#temporals.format(entretien.scheduledStart, 'dd/MM/yyyy')} + ', ' + ${entretien.horaireInterview} + ' - ' + ${entretien.horaireFin}"></td></tr>
+                <tr><th>Lieu</th><td th:text="${entretien.localisation}"></td></tr>
+                <tr><th>Statut</th><td th:class="'statut-' + ${entretien.statut}" th:text="${entretien.statut}"></td></tr>
+                <tr><th>Notes du recruteur</th><td th:text="${entretien.notes}"></td></tr>
+                <tr><th>Avis de l'evaluateur</th><td th:text="${entretien.avis}"></td></tr>
+                <tr><th>Compte rendu</th><td th:text="${entretien.compteRendu}"></td></tr>
+            </table>
+
+            <div th:if="${peutTerminer}">
+                <h2>Terminer l'entretien</h2>
+                <form class="encadre" th:action="@{/evaluateur/entretiens/{id}/terminer(id=${entretien.id})}" method="post">
+                    <label>Avis</label>
+                    <select name="avis" required>
+                        <option value="FAVORABLE">Favorable</option>
+                        <option value="DEFAVORABLE">Defavorable</option>
+                        <option value="A_REVOIR">A revoir</option>
+                    </select>
+                    <label>Compte rendu</label>
+                    <textarea name="compteRendu" required></textarea>
+                    <button type="submit" class="btn btn-principal">Terminer</button>
+                </form>
+            </div>
+
+            <div th:if="${peutModifier}">
+                <h2>Modifier l'entretien</h2>
+                <form class="encadre" th:action="@{/recruteur/entretiens/{id}/modifier(id=${entretien.id})}" th:object="${modification}" method="post">
+                    <div class="ligne-form">
+                        <div>
+                            <label>Evaluateur</label>
+                            <select th:field="*{evaluateurId}" required>
+                                <option th:each="ev : ${evaluateurs}" th:value="${ev.id}" th:text="${ev.prenom} + ' ' + ${ev.nom}"></option>
+                            </select>
+                        </div>
+                        <div><label>Date</label><input type="date" th:field="*{date}" required></div>
+                        <div><label>Debut</label><input type="time" th:field="*{horaireInterview}" required></div>
+                        <div><label>Fin</label><input type="time" th:field="*{horaireFin}" required></div>
+                    </div>
+                    <label>Lieu</label>
+                    <input type="text" th:field="*{localisation}">
+                    <label>Notes</label>
+                    <textarea th:field="*{notes}"></textarea>
+                    <button type="submit" class="btn btn-principal">Enregistrer les modifications</button>
+                </form>
+
+                <form th:action="@{/recruteur/entretiens/{id}/annuler(id=${entretien.id})}" method="post">
+                    <button type="submit" class="btn" onclick="return confirm('Annuler cet entretien ?')">Annuler l'entretien</button>
+                </form>
+            </div>
+
+        </main>
+    </div>
+
+    <footer th:replace="~{fragments/layout :: pied}"></footer>
+</div>
+</body>
+</html>

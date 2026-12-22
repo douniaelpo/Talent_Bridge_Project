@@ -35,6 +35,8 @@ public interface ApplicationRepository extends JpaRepository<Application, Long> 
 
     boolean existsByCandidat_IdAndOrganisationId(Long candidatId, Long organisationId);
 
+    boolean existsByOffreVersion_Offer_Id(Long offerId);
+
     List<Application> findByOrganisationIdAndAnonymiseFalseAndStatutInAndApplicationDateBefore(
             Long organisationId, List<ApplicationStatut> statuts, LocalDateTime date);
 }

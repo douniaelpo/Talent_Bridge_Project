@@ -29,4 +29,6 @@ public class MatchingResultResponse {
 
     private LocalDateTime calculatedAt;
 
+    private String candidateName;
+
 }

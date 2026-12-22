@@ -15,13 +15,14 @@
             <h1>Mes evaluations</h1>
 
             <table>
-                <tr><th>Date</th><th>Candidat</th><th>Offre</th><th>Score /20</th><th>Recommandation</th></tr>
+                <tr><th>Date</th><th>Candidat</th><th>Offre</th><th>Score /20</th><th>Recommandation</th><th></th></tr>
                 <tr th:each="e : ${evaluations}">
                     <td th:text="${#temporals.format(e.evaluatedDate, 'dd/MM/yyyy')}"></td>
                     <td th:text="${e.application.candidat.utilisateur.prenom} + ' ' + ${e.application.candidat.utilisateur.nom}"></td>
                     <td th:text="${e.application.offreVersion.title}"></td>
                     <td th:text="${e.scoreTechnique}"></td>
                     <td th:text="${e.recommendation}"></td>
+                    <td><a th:href="@{/evaluateur/evaluations/{id}(id=${e.id})}">Voir</a></td>
                 </tr>
             </table>
             <p class="vide" th:if="${evaluations.isEmpty()}">Aucune evaluation.</p>

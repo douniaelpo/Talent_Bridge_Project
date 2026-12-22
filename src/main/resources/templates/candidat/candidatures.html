@@ -20,12 +20,18 @@
                     <th>Date</th>
                     <th>Etape actuelle</th>
                     <th>Statut</th>
+                    <th>Entretiens</th>
                 </tr>
                 <tr th:each="c : ${candidatures}">
                     <td th:text="${c.offreVersion.title} + ' (v' + ${c.offreVersion.versionNumber} + ')'"></td>
                     <td th:text="${#temporals.format(c.applicationDate, 'dd/MM/yyyy')}"></td>
                     <td th:text="${c.currentStage.nom}"></td>
                     <td th:class="'statut-' + ${c.statut}" th:text="${c.statut}"></td>
+                    <td>
+                        <div th:each="i : ${entretiens[c.id]}" th:if="${i.statut.name() != 'CANCELLED'}"
+                             th:text="${#temporals.format(i.scheduledStart, 'dd/MM/yyyy')} + ' ' + ${i.horaireInterview} + '-' + ${i.horaireFin} + ' : ' + ${i.workflowStage.nom} + (${i.localisation} != null ? ' (' + ${i.localisation} + ')' : '') + ' - ' + ${i.statut}"></div>
+                        <span th:if="${entretiens[c.id].isEmpty()}">-</span>
+                    </td>
                 </tr>
             </table>
 

@@ -15,6 +15,9 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.io.IOException;
 import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 @Controller
 @RequiredArgsConstructor
@@ -30,6 +33,7 @@ public class CandidatWebController {
     private final DocumentCVService cvService;
     private final SkillService skillService;
     private final ApplicationService applicationService;
+    private final InterviewService interviewService;
 
 
 
@@ -204,7 +208,15 @@ public class CandidatWebController {
     @GetMapping("/candidatures")
     public String mesCandidatures(Model model) {
         Appartenance appartenance = utilisateurConnecte.getAppartenance(RoleType.CANDIDATE);
-        model.addAttribute("candidatures", applicationService.getMesCandidatures(appartenance.getUtilisateur()));
+        List<Application> candidatures = applicationService.getMesCandidatures(appartenance.getUtilisateur());
+
+        Map<Long, List<Interview>> entretiens = new HashMap<>();
+        for (Application c : candidatures) {
+            entretiens.put(c.getId(), interviewService.getInterviewsByApplicationId(c.getId(), c.getOrganisation().getId()));
+        }
+
+        model.addAttribute("candidatures", candidatures);
+        model.addAttribute("entretiens", entretiens);
         return "candidat/candidatures";
     }
 

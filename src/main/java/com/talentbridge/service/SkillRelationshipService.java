@@ -53,6 +53,10 @@ public class SkillRelationshipService {
         return repository.save(relationship);
     }
 
+    public List<SkillRelationship> getAllRelationships() {
+        return repository.findAll();
+    }
+
     public List<SkillRelationship> getRelationshipsOfSkill(Long skillId) {
 
         List<SkillRelationship> result =

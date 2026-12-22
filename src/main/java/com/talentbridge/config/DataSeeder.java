@@ -1,9 +1,19 @@
 package com.talentbridge.config;
 
 import com.talentbridge.entity.*;
+import com.talentbridge.dto.JobOfferRequest;
+import com.talentbridge.dto.MatchingCriteriaRequest;
+import com.talentbridge.dto.RequiredCompetencyRequest;
+import com.talentbridge.enums.ContractType;
+import com.talentbridge.enums.ProficiencyLevel;
 import com.talentbridge.enums.RoleType;
+import com.talentbridge.enums.WorkflowStageType;
 import com.talentbridge.enums.SkillType;
 import com.talentbridge.repository.*;
+import com.talentbridge.service.JobOfferService;
+import com.talentbridge.service.MatchingService;
+import com.talentbridge.service.OrganisationWorkflowService;
+import com.talentbridge.service.RequiredCompetencyService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -21,7 +31,12 @@ public class DataSeeder implements CommandLineRunner {
     private final UtilisateurRepository utilisateurRepo;
     private final AppartenanceRepository appartenanceRepo;
     private final CandidateProfileRepository candidateProfileRepo;
+    private final CandidateCompetencesRepository candidateCompetencesRepo;
     private final PasswordEncoder passwordEncoder;
+    private final OrganisationWorkflowService workflowService;
+    private final MatchingService matchingService;
+    private final JobOfferService jobOfferService;
+    private final RequiredCompetencyService competencyService;
 
 
 
@@ -84,7 +99,63 @@ public class DataSeeder implements CommandLineRunner {
         profil.setUtilisateur(yassine);
         profil.setTitreProfessionnel("Developpeur Java junior");
         profil.setLocalisation("Rabat");
-        candidateProfileRepo.save(profil);
+        profil = candidateProfileRepo.save(profil);
+
+        Skill java = skillRepository.findByNameIgnoreCase("Java").orElseThrow();
+        Skill spring = skillRepository.findByNameIgnoreCase("Spring Boot").orElseThrow();
+
+        CandidateCompetences competence = new CandidateCompetences();
+        competence.setCandidateProfile(profil);
+        competence.setCompetence(java);
+        competence.setNiveau(ProficiencyLevel.ADVANCED);
+        competence.setAnneeExperience(2);
+        candidateCompetencesRepo.save(competence);
+
+        ajouterProcessusEtOffre(atlas.getId(), java, spring);
+    }
+
+
+
+
+    private void ajouterProcessusEtOffre(Long organisationId, Skill java, Skill spring) {
+
+        OrganisationWorkflow workflow = workflowService.creerWorkflow(organisationId, "Processus standard", "Processus de demo");
+        workflowService.ajouterEtape(organisationId, workflow.getId(), "Examen du dossier", WorkflowStageType.EXAMEN_CANDIDATURE, 1);
+        workflowService.ajouterEtape(organisationId, workflow.getId(), "Entretien", WorkflowStageType.ENTRETIEN, 2);
+        workflowService.ajouterEtape(organisationId, workflow.getId(), "Evaluation technique", WorkflowStageType.EVALUATION_TECHNIQUE, 3);
+        workflowService.ajouterEtape(organisationId, workflow.getId(), "Decision finale", WorkflowStageType.DECISION_FINALE, 4);
+        workflowService.activerWorkflow(organisationId, workflow.getId());
+
+        MatchingCriteriaRequest criteres = new MatchingCriteriaRequest("Criteres standard", 1.0, 0.5);
+        MatchingCriteriaVersion versionCriteres = matchingService.createCriteria(criteres, organisationId);
+
+        JobOfferRequest offre = new JobOfferRequest();
+        offre.setTitle("Developpeur Java");
+        offre.setDescription("Developpement d'applications Spring Boot");
+        offre.setMissions("Developper des API REST, ecrire des tests");
+        offre.setMinExperienceYears(1);
+        offre.setLocation("Rabat");
+        offre.setContractType(ContractType.CDI);
+        offre.setCriteriaVersionId(versionCriteres.getId());
+
+        JobOffer jobOffer = jobOfferService.createOffer(offre, organisationId);
+        Long versionId = jobOfferService.getOfferVersions(jobOffer.getId(), organisationId).get(0).getId();
+
+        RequiredCompetencyRequest javaRequis = new RequiredCompetencyRequest();
+        javaRequis.setSkillId(java.getId());
+        javaRequis.setExpectedLevel(ProficiencyLevel.INTERMEDIATE);
+        javaRequis.setMandatory(true);
+        javaRequis.setWeight(3.0);
+        competencyService.addCompetency(versionId, javaRequis, organisationId);
+
+        RequiredCompetencyRequest springRequis = new RequiredCompetencyRequest();
+        springRequis.setSkillId(spring.getId());
+        springRequis.setExpectedLevel(ProficiencyLevel.INTERMEDIATE);
+        springRequis.setMandatory(false);
+        springRequis.setWeight(2.0);
+        competencyService.addCompetency(versionId, springRequis, organisationId);
+
+        jobOfferService.publishOffer(jobOffer.getId(), organisationId);
     }
 
 

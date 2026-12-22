@@ -98,9 +98,9 @@ public class ApplicationController {
 
     @PostMapping("/{applicationId}/decision")
     public Decision prendreDecision(@PathVariable Long applicationId, @RequestBody DecisionRequest request) {
-        Appartenance appartenance = utilisateurConnecte.getAppartenance(COMPANY_MANAGER);
+        Appartenance appartenance = utilisateurConnecte.getAppartenance(RECRUITER, COMPANY_MANAGER);
         return decisionService.prendreDecision(applicationId, appartenance.getOrganisation().getId(),
-                appartenance.getUtilisateur(), request.getDecisionType(), request.getRaison());
+                appartenance.getUtilisateur(), appartenance.getRole(), request.getDecisionType(), request.getRaison());
     }
 
 

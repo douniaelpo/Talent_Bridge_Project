@@ -4,6 +4,7 @@ package com.talentbridge.entity;
 import com.talentbridge.entity.Application;
 import com.talentbridge.entity.WorkflowStage;
 import com.talentbridge.enums.InterviewStatut;
+import com.talentbridge.enums.Recommendation;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -66,4 +67,10 @@ public class Interview {
 
     @Column(length = 2000)
     private String notes;
+
+    @Column(length = 2000)
+    private String compteRendu;
+
+    @Enumerated(EnumType.STRING)
+    private Recommendation avis;
 }

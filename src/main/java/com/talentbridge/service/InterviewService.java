@@ -12,6 +12,7 @@ import com.talentbridge.enums.ApplicationStatut;
 import com.talentbridge.enums.AvailabilityOwnerType;
 import com.talentbridge.enums.RoleType;
 import com.talentbridge.enums.InterviewStatut;
+import com.talentbridge.enums.Recommendation;
 import com.talentbridge.enums.WorkflowStageType;
 import com.talentbridge.exception.ResourceNotFoundException;
 import com.talentbridge.exception.BusinessRuleException;
@@ -125,6 +126,30 @@ public class InterviewService {
 
 
 
+
+    @Transactional
+    public Interview terminerInterview(Long interviewId, Long organisationId, Utilisateur evaluateur,
+                                       String compteRendu, Recommendation avis) {
+
+        Interview interview = getInterviewById(interviewId, organisationId);
+
+        if (!interview.getEvaluateur().getId().equals(evaluateur.getId())) {
+            throw new BusinessRuleException("Seul l'evaluateur de cet entretien peut le terminer");
+        }
+        if (compteRendu == null || compteRendu.isBlank()) {
+            throw new BusinessRuleException("Le compte rendu est obligatoire");
+        }
+
+        interview.setCompteRendu(compteRendu);
+        interview.setAvis(avis);
+
+        return changerStatut(interviewId, organisationId, InterviewStatut.COMPLETED);
+    }
+
+
+
+
+
     public Interview getInterviewById(Long interviewId, Long organisationId) {
         return interviewRepo.findByIdAndOrganisationId(interviewId, organisationId)
                 .orElseThrow(() -> new ResourceNotFoundException("Entretien introuvable"));
@@ -210,8 +235,9 @@ public class InterviewService {
         if (application.getStatut() != ApplicationStatut.EN_ATTENTE) {
             throw new BusinessRuleException("Cette candidature est déjà clôturée");
         }
-        if (stage.getStageType() != WorkflowStageType.ENTRETIEN) {
-            throw new BusinessRuleException("L'entretien doit être associé à une étape de type ENTRETIEN");
+        if (stage.getStageType() != WorkflowStageType.ENTRETIEN
+                && stage.getStageType() != WorkflowStageType.EVALUATION_TECHNIQUE) {
+            throw new BusinessRuleException("Un entretien se programme seulement a une etape d'entretien ou d'evaluation technique");
         }
         if (!application.getCurrentStage().getId().equals(stage.getId())) {
             throw new BusinessRuleException("L'entretien doit être associé à l'étape actuelle de la candidature");

@@ -14,7 +14,14 @@
 
             <h1>Candidatures</h1>
 
-            <form th:action="@{/recruteur/candidatures}" method="get" class="ligne-form" style="max-width: 400px;">
+            <form th:action="@{/recruteur/candidatures}" method="get" class="ligne-form" style="max-width: 700px;">
+                <div>
+                    <label>Offre</label>
+                    <select name="offreId">
+                        <option value="">Toutes</option>
+                        <option th:each="o : ${offres}" th:value="${o.key}" th:text="${o.value}" th:selected="${o.key == offreId}"></option>
+                    </select>
+                </div>
                 <div>
                     <label>Statut</label>
                     <select name="statut">
@@ -27,7 +34,7 @@
             <br>
 
             <table>
-                <tr><th>#</th><th>Candidat</th><th>Offre</th><th>Date</th><th>Etape</th><th>Statut</th><th>Source</th><th></th></tr>
+                <tr><th>#</th><th>Candidat</th><th>Offre</th><th>Date</th><th>Etape</th><th>Statut</th><th>Score technique</th><th>Source</th><th></th></tr>
                 <tr th:each="c : ${candidatures}">
                     <td th:text="${c.id}"></td>
                     <td th:text="${c.anonymise} ? 'Candidat anonymise' : (${c.candidat.utilisateur.prenom} + ' ' + ${c.candidat.utilisateur.nom})"></td>
@@ -35,6 +42,7 @@
                     <td th:text="${#temporals.format(c.applicationDate, 'dd/MM/yyyy')}"></td>
                     <td th:text="${c.currentStage.nom}"></td>
                     <td th:class="'statut-' + ${c.statut}" th:text="${c.statut}"></td>
+                    <td th:text="${scoresTechniques[c.id] != null} ? ${scoresTechniques[c.id]} + ' / 20' : '-'"></td>
                     <td th:text="${c.source}"></td>
                     <td><a th:href="@{/recruteur/candidatures/{id}(id=${c.id})}">Ouvrir</a></td>
                 </tr>

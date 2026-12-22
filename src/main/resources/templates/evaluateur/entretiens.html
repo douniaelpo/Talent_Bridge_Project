@@ -24,10 +24,9 @@
                     <td th:text="${i.localisation}"></td>
                     <td th:class="'statut-' + ${i.statut}" th:text="${i.statut}"></td>
                     <td>
-                        <form th:if="${i.statut.name() == 'SCHEDULED'}" th:action="@{/evaluateur/entretiens/{id}/terminer(id=${i.id})}" method="post">
-                            <button class="btn btn-petit">Marquer termine</button>
-                        </form>
-                        <a th:href="@{/evaluateur/evaluations/nouvelle(applicationId=${i.application.id})}">Evaluer</a>
+                        <a th:href="@{/evaluateur/entretiens/{id}(id=${i.id})}" th:text="${i.statut.name() == 'SCHEDULED'} ? 'Terminer' : 'Voir'"></a>
+                        <a th:if="${i.application.statut.name() == 'EN_ATTENTE' and i.application.currentStage.stageType.name() == 'EVALUATION_TECHNIQUE' and i.application.currentStage.id == i.workflowStage.id}"
+                           th:href="@{/evaluateur/evaluations/nouvelle(applicationId=${i.application.id})}">Evaluer</a>
                     </td>
                 </tr>
             </table>

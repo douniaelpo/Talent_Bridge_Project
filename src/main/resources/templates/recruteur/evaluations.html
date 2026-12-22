@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<head th:replace="~{fragments/layout :: head('Evaluations')}"></head>
+<body>
+<div class="page">
+
+    <header th:replace="~{fragments/layout :: entete}"></header>
+
+    <div class="contenu">
+        <aside th:replace="~{fragments/layout :: menu}"></aside>
+
+        <main>
+            <div th:replace="~{fragments/layout :: messages}"></div>
+
+            <h1>Evaluations techniques</h1>
+
+            <form th:action="@{/recruteur/evaluations}" method="get" class="ligne-form" style="max-width: 700px;">
+                <div>
+                    <label>Candidat</label>
+                    <select name="candidatId">
+                        <option value="">Tous</option>
+                        <option th:each="c : ${candidats}" th:value="${c.key}" th:text="${c.value}" th:selected="${c.key == candidatId}"></option>
+                    </select>
+                </div>
+                <div>
+                    <label>Evaluateur</label>
+                    <select name="evaluateurId">
+                        <option value="">Tous</option>
+                        <option th:each="ev : ${evaluateurs}" th:value="${ev.id}" th:text="${ev.prenom} + ' ' + ${ev.nom}" th:selected="${ev.id == evaluateurId}"></option>
+                    </select>
+                </div>
+                <button type="submit" class="btn">Filtrer</button>
+            </form>
+            <br>
+
+            <table>
+                <tr><th>Date</th><th>Candidat</th><th>Offre</th><th>Evaluateur</th><th>Score /20</th><th>Recommandation</th><th></th></tr>
+                <tr th:each="ev : ${evaluations}">
+                    <td th:text="${#temporals.format(ev.evaluatedDate, 'dd/MM/yyyy')}"></td>
+                    <td>
+                        <a th:href="@{/recruteur/candidatures/{id}(id=${ev.application.id})}"
+                           th:text="${ev.application.anonymise} ? 'Candidat anonymise' : (${ev.application.candidat.utilisateur.prenom} + ' ' + ${ev.application.candidat.utilisateur.nom})"></a>
+                    </td>
+                    <td th:text="${ev.application.offreVersion.title}"></td>
+                    <td th:text="${ev.evaluateur.prenom} + ' ' + ${ev.evaluateur.nom}"></td>
+                    <td th:text="${ev.scoreTechnique}"></td>
+                    <td th:text="${ev.recommendation}"></td>
+                    <td><a th:href="@{/recruteur/evaluations/{id}(id=${ev.id})}">Voir</a></td>
+                </tr>
+            </table>
+            <p class="vide" th:if="${evaluations.isEmpty()}">Aucune evaluation.</p>
+
+        </main>
+    </div>
+
+    <footer th:replace="~{fragments/layout :: pied}"></footer>
+</div>
+</body>
+</html>

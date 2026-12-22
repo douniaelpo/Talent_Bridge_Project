@@ -2,7 +2,9 @@ package com.talentbridge.controller.web;
 
 import com.talentbridge.dto.EvaluationRequest;
 import com.talentbridge.entity.*;
+import com.talentbridge.enums.InterviewStatut;
 import com.talentbridge.enums.Recommendation;
+import com.talentbridge.exception.ResourceNotFoundException;
 import com.talentbridge.service.ApplicationService;
 import com.talentbridge.service.EvaluationService;
 import com.talentbridge.service.InterviewService;
@@ -47,15 +49,34 @@ public class EvaluateurWebController {
 
 
 
+    @GetMapping("/entretiens/{id}")
+    public String detailEntretien(@PathVariable Long id, Model model) {
+        Appartenance appartenance = utilisateurConnecte.getAppartenance(EVALUATOR);
+        Interview entretien = interviewService.getInterviewById(id, appartenance.getOrganisation().getId());
+
+        if (!entretien.getEvaluateur().getId().equals(appartenance.getUtilisateur().getId())) {
+            throw new ResourceNotFoundException("Entretien introuvable");
+        }
+
+        model.addAttribute("entretien", entretien);
+        model.addAttribute("peutTerminer", entretien.getStatut() == InterviewStatut.SCHEDULED);
+        model.addAttribute("retour", "/evaluateur/entretiens");
+        return "detail/entretien";
+    }
+
+
+
     @PostMapping("/entretiens/{id}/terminer")
-    public String terminer(@PathVariable Long id, RedirectAttributes redirect) {
+    public String terminer(@PathVariable Long id, @RequestParam String compteRendu, @RequestParam Recommendation avis,
+                           RedirectAttributes redirect) {
         Appartenance appartenance = utilisateurConnecte.getAppartenance(EVALUATOR);
 
         try {
-            interviewService.terminerInterview(id, appartenance.getOrganisation().getId());
+            interviewService.terminerInterview(id, appartenance.getOrganisation().getId(), appartenance.getUtilisateur(), compteRendu, avis);
             redirect.addFlashAttribute("message", "Entretien termine.");
         } catch (RuntimeException e) {
             redirect.addFlashAttribute("erreur", e.getMessage());
+            return "redirect:/evaluateur/entretiens/" + id;
         }
         return "redirect:/evaluateur/entretiens";
     }
@@ -68,6 +89,22 @@ public class EvaluateurWebController {
         model.addAttribute("evaluations", evaluationService.getEvaluationsByEvaluateurId(
                 appartenance.getUtilisateur().getId(), appartenance.getOrganisation().getId()));
         return "evaluateur/evaluations";
+    }
+
+
+
+    @GetMapping("/evaluations/{id}")
+    public String detailEvaluation(@PathVariable Long id, Model model) {
+        Appartenance appartenance = utilisateurConnecte.getAppartenance(EVALUATOR);
+        Evaluation evaluation = evaluationService.getEvaluationById(id, appartenance.getOrganisation().getId());
+
+        if (!evaluation.getEvaluateur().getId().equals(appartenance.getUtilisateur().getId())) {
+            throw new ResourceNotFoundException("Evaluation introuvable");
+        }
+
+        model.addAttribute("evaluation", evaluation);
+        model.addAttribute("retour", "/evaluateur/evaluations");
+        return "detail/evaluation";
     }
 
 

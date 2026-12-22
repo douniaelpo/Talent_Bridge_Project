@@ -39,8 +39,12 @@
                         <input type="number" min="0" th:field="*{minExperienceYears}">
                     </div>
                     <div>
-                        <label>Id version des criteres de matching (optionnel)</label>
-                        <input type="number" th:field="*{criteriaVersionId}">
+                        <label>Criteres de matching</label>
+                        <select th:field="*{criteriaVersionId}">
+                            <option value="">-- aucun --</option>
+                            <option th:each="v : ${criteres}" th:value="${v.id}"
+                                    th:text="${v.criteria.name} + ' (version ' + ${v.versionNumber} + ', obligatoire x' + ${v.mandatorySkillMultiplier} + ', optionnel x' + ${v.optionalSkillMultiplier} + ')'"></option>
+                        </select>
                     </div>
                 </div>
 

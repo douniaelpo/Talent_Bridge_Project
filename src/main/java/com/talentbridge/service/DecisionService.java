@@ -6,6 +6,7 @@ import com.talentbridge.entity.Utilisateur;
 import com.talentbridge.enums.ApplicationStatut;
 import com.talentbridge.enums.DecisionType;
 import com.talentbridge.enums.InterviewStatut;
+import com.talentbridge.enums.RoleType;
 import com.talentbridge.enums.WorkflowStageType;
 import com.talentbridge.exception.ResourceNotFoundException;
 import com.talentbridge.exception.BusinessRuleException;
@@ -30,7 +31,7 @@ public class DecisionService {
     private final EvaluationRepository evaluationRepo;
 
     @Transactional
-    public Decision prendreDecision(Long applicationId, Long organisationId, Utilisateur decidedBy,
+    public Decision prendreDecision(Long applicationId, Long organisationId, Utilisateur decidedBy, RoleType role,
                                     DecisionType decisionType, String raison) {
 
         if (decisionType == null) {
@@ -50,6 +51,10 @@ public class DecisionService {
         }
 
         if (decisionType == DecisionType.ACCEPTED) {
+
+            if (role != RoleType.COMPANY_MANAGER) {
+                throw new BusinessRuleException("Seul le responsable d'entreprise peut accepter une candidature");
+            }
 
              if (application.getCurrentStage().getStageType() != WorkflowStageType.DECISION_FINALE) {
                 throw new BusinessRuleException("L'acceptation est autorisée uniquement à l'étape de décision finale");
@@ -81,5 +86,14 @@ public class DecisionService {
         historiqueService.enregistrerDecision(application, decidedBy, raison);
 
         return saved;
+    }
+
+
+
+
+
+
+    public Decision getDecision(Long applicationId, Long organisationId) {
+        return decisionRepo.findByApplication_IdAndOrganisationId(applicationId, organisationId).orElse(null);
     }
 }

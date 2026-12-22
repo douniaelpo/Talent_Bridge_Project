@@ -20,6 +20,13 @@
                 - recue le <span th:text="${#temporals.format(candidature.applicationDate, 'dd/MM/yyyy')}"></span>
             </p>
 
+            <div class="message" th:if="${decision != null}">
+                Decision : <strong th:text="${decision.decisionType.name() == 'ACCEPTED' ? 'Acceptee' : 'Refusee'}"></strong>
+                par <span th:text="${decision.decidedBy.prenom} + ' ' + ${decision.decidedBy.nom}"></span>
+                le <span th:text="${#temporals.format(decision.decisionDate, 'dd/MM/yyyy HH:mm')}"></span>
+                - motif : <span th:text="${decision.raison}"></span>
+            </div>
+
             <table style="max-width: 500px;">
                 <tr><th>Etape actuelle</th><td th:text="${candidature.currentStage.nom} + ' (' + ${candidature.currentStage.stageType} + ')'"></td></tr>
                 <tr><th>Statut</th><td th:class="'statut-' + ${candidature.statut}" th:text="${candidature.statut}"></td></tr>
@@ -27,22 +34,127 @@
                 <tr><th>Source</th><td th:text="${candidature.source}"></td></tr>
             </table>
 
+            <h2>Resume</h2>
+            <table>
+                <tr>
+                    <th>Score de matching</th>
+                    <td>
+                        <span th:if="${score != null}" th:text="${#numbers.formatDecimal(score.totalScore, 1, 1)} + ' / 100'"></span>
+                        <span th:if="${score == null}">pas encore calcule</span>
+                    </td>
+                    <td>
+                        <form th:action="@{/recruteur/candidatures/{id}/score(id=${candidature.id})}" method="post">
+                            <button type="submit" class="btn btn-petit">Calculer le score</button>
+                        </form>
+                    </td>
+                </tr>
+                <tr>
+                    <th>Dernier entretien</th>
+                    <td th:if="${dernierEntretien != null}" th:text="${dernierEntretien.avis} + ' - ' + ${dernierEntretien.compteRendu}"></td>
+                    <td th:if="${dernierEntretien == null}">aucun compte rendu</td>
+                    <td><a th:if="${dernierEntretien != null}" th:href="@{/recruteur/entretiens/{id}(id=${dernierEntretien.id})}">Voir</a></td>
+                </tr>
+                <tr>
+                    <th>Evaluation technique</th>
+                    <td th:if="${derniereEvaluation != null}" th:text="${derniereEvaluation.scoreTechnique} + ' / 20 - ' + ${derniereEvaluation.recommendation}"></td>
+                    <td th:if="${derniereEvaluation == null}">aucune evaluation</td>
+                    <td><a th:if="${derniereEvaluation != null}" th:href="@{/recruteur/evaluations/{id}(id=${derniereEvaluation.id})}">Voir</a></td>
+                </tr>
+            </table>
+
+            <div th:if="${!candidature.anonymise}">
+                <h2>Profil du candidat</h2>
+                <p th:text="${candidature.candidat.titreProfessionnel}"></p>
+
+                <table>
+                    <tr><th>Competence</th><th>Niveau</th><th>Annees d'experience</th></tr>
+                    <tr th:each="c : ${competences}">
+                        <td th:text="${c.competence.name}"></td>
+                        <td th:text="${c.niveau}"></td>
+                        <td th:text="${c.anneeExperience}"></td>
+                    </tr>
+                </table>
+                <p class="vide" th:if="${competences.isEmpty()}">Aucune competence renseignee.</p>
+
+                <table>
+                    <tr><th>Experience</th><th>Entreprise</th><th>Periode</th></tr>
+                    <tr th:each="e : ${experiences}">
+                        <td th:text="${e.poste}"></td>
+                        <td th:text="${e.entreprise}"></td>
+                        <td th:text="${#temporals.format(e.datedebut, 'MM/yyyy')} + ' - ' + (${e.currentPosition} ? 'en cours' : ${#temporals.format(e.datefin, 'MM/yyyy')})"></td>
+                    </tr>
+                </table>
+
+                <table>
+                    <tr><th>Formation</th><th>Etablissement</th><th>Domaine</th></tr>
+                    <tr th:each="f : ${formations}">
+                        <td th:text="${f.diplome}"></td>
+                        <td th:text="${f.etablissement}"></td>
+                        <td th:text="${f.domaineEtudes}"></td>
+                    </tr>
+                </table>
+
+                <p>
+                    Langues :
+                    <span th:each="l, etat : ${langues}" th:text="${l.langue} + ' (' + ${l.niveau} + ')' + (${etat.last} ? '' : ', ')"></span>
+                    <span th:if="${langues.isEmpty()}">-</span>
+                </p>
+
+                <p>
+                    CV :
+                    <span th:each="cv : ${cvs}">
+                        <a th:href="@{/recruteur/candidatures/{id}/cv/{cvId}(id=${candidature.id}, cvId=${cv.id})}" th:text="${cv.fileName}"></a>&nbsp;
+                    </span>
+                    <span th:if="${cvs.isEmpty()}">aucun CV</span>
+                </p>
+            </div>
+
+            <h2>Entretiens</h2>
+            <table>
+                <tr><th>Date</th><th>Horaire</th><th>Etape</th><th>Evaluateur</th><th>Statut</th><th>Avis</th><th></th></tr>
+                <tr th:each="i : ${entretiens}">
+                    <td th:text="${#temporals.format(i.scheduledStart, 'dd/MM/yyyy')}"></td>
+                    <td th:text="${i.horaireInterview} + ' - ' + ${i.horaireFin}"></td>
+                    <td th:text="${i.workflowStage.nom}"></td>
+                    <td th:text="${i.evaluateur.prenom} + ' ' + ${i.evaluateur.nom}"></td>
+                    <td th:class="'statut-' + ${i.statut}" th:text="${i.statut}"></td>
+                    <td th:text="${i.avis != null ? i.avis : '-'}"></td>
+                    <td><a th:href="@{/recruteur/entretiens/{id}(id=${i.id})}">Voir</a></td>
+                </tr>
+            </table>
+            <p class="vide" th:if="${entretiens.isEmpty()}">Aucun entretien.</p>
+
+            <h2>Evaluations techniques</h2>
+            <table>
+                <tr><th>Date</th><th>Evaluateur</th><th>Score /20</th><th>Recommandation</th><th></th></tr>
+                <tr th:each="ev : ${evaluations}">
+                    <td th:text="${#temporals.format(ev.evaluatedDate, 'dd/MM/yyyy')}"></td>
+                    <td th:text="${ev.evaluateur.prenom} + ' ' + ${ev.evaluateur.nom}"></td>
+                    <td th:text="${ev.scoreTechnique}"></td>
+                    <td th:text="${ev.recommendation}"></td>
+                    <td><a th:href="@{/recruteur/evaluations/{id}(id=${ev.id})}">Voir</a></td>
+                </tr>
+            </table>
+            <p class="vide" th:if="${evaluations.isEmpty()}">Aucune evaluation.</p>
+
             <div th:if="${candidature.statut.name() == 'EN_ATTENTE'}">
 
-                <h2>Passer a l'etape suivante</h2>
-                <form class="encadre" th:action="@{/recruteur/candidatures/{id}/etape-suivante(id=${candidature.id})}" method="post">
-                    <label>Motif</label>
-                    <input type="text" name="raison" required placeholder="ex : profil interessant">
-                    <button type="submit" class="btn">Valider l'etape</button>
-                </form>
+                <div th:if="${candidature.currentStage.stageType.name() != 'DECISION_FINALE'}">
+                    <h2>Passer a l'etape suivante</h2>
+                    <form class="encadre" th:action="@{/recruteur/candidatures/{id}/etape-suivante(id=${candidature.id})}" method="post">
+                        <label>Motif</label>
+                        <input type="text" name="raison" required placeholder="ex : profil interessant">
+                        <button type="submit" class="btn">Valider l'etape</button>
+                    </form>
+                </div>
 
-                <div th:if="${candidature.currentStage.stageType.name() == 'ENTRETIEN'}">
-                    <h2>Programmer un entretien</h2>
+                <div th:if="${candidature.currentStage.stageType.name() == 'ENTRETIEN' or candidature.currentStage.stageType.name() == 'EVALUATION_TECHNIQUE'}">
+                    <h2 th:text="${candidature.currentStage.stageType.name() == 'ENTRETIEN'} ? 'Programmer un entretien' : 'Programmer la session d\'evaluation technique'"></h2>
 
                     <p>Disponibilites du candidat :</p>
                     <ul>
                         <li th:each="d : ${dispoCandidat}"
-                            th:text="${#temporals.format(d.startDateTime, 'dd/MM/yyyy HH:mm')} + ' -> ' + ${#temporals.format(d.endDateTime, 'HH:mm')}"></li>
+                            th:text="${#temporals.format(d.startDateTime, 'dd/MM/yyyy HH:mm')} + ' -> ' + ${#temporals.format(d.endDateTime, 'dd/MM/yyyy HH:mm')}"></li>
                     </ul>
                     <p class="vide" th:if="${dispoCandidat.isEmpty()}">Le candidat n'a pas encore donne de disponibilites.</p>
 
@@ -68,23 +180,13 @@
                                 <td th:text="${#temporals.format(c.date, 'dd/MM/yyyy')}"></td>
                                 <td th:text="${c.debut}"></td>
                                 <td th:text="${c.fin}"></td>
-                                <td>
-                                    <form th:action="@{/recruteur/candidatures/{id}/entretiens(id=${candidature.id})}" method="post">
-                                        <input type="hidden" name="applicationId" th:value="${candidature.id}">
-                                        <input type="hidden" name="workflowStageId" th:value="${candidature.currentStage.id}">
-                                        <input type="hidden" name="evaluateurId" th:value="${evaluateurChoisi}">
-                                        <input type="hidden" name="date" th:value="${c.date}">
-                                        <input type="hidden" name="horaireInterview" th:value="${c.debut}">
-                                        <input type="hidden" name="horaireFin" th:value="${c.fin}">
-                                        <button type="submit" class="btn btn-petit">Reserver</button>
-                                    </form>
-                                </td>
+                                <td><a th:href="@{/recruteur/candidatures/{id}(id=${candidature.id}, evaluateurId=${evaluateurChoisi}, date=${c.date}, debut=${c.debut}, fin=${c.fin})} + '#reservation'">Choisir</a></td>
                             </tr>
                         </table>
                         <p class="vide" th:if="${creneaux.isEmpty()}">Aucun creneau commun.</p>
                     </div>
 
-                    <form class="encadre" th:action="@{/recruteur/candidatures/{id}/entretiens(id=${candidature.id})}" th:object="${entretien}" method="post">
+                    <form id="reservation" class="encadre" th:action="@{/recruteur/candidatures/{id}/entretiens(id=${candidature.id})}" th:object="${entretien}" method="post">
                         <input type="hidden" th:field="*{applicationId}">
                         <input type="hidden" th:field="*{workflowStageId}">
                         <div class="ligne-form">
@@ -107,46 +209,19 @@
                     </form>
                 </div>
 
-                <div th:if="${roleConnecte == 'COMPANY_MANAGER'}">
-                    <h2>Decision finale</h2>
-                    <form class="encadre" th:action="@{/recruteur/candidatures/{id}/decision(id=${candidature.id})}" method="post">
-                        <label>Decision</label>
-                        <select name="decisionType">
-                            <option value="ACCEPTED">Accepter</option>
-                            <option value="REJECTED">Refuser</option>
-                        </select>
-                        <label>Motif (obligatoire)</label>
-                        <textarea name="raison" required></textarea>
-                        <button type="submit" class="btn btn-principal" onclick="return confirm('Confirmer la decision ? Elle est definitive.')">Enregistrer la decision</button>
-                    </form>
-                </div>
+                <h2>Decision</h2>
+                <form class="encadre" th:action="@{/recruteur/candidatures/{id}/decision(id=${candidature.id})}" method="post">
+                    <label>Decision</label>
+                    <select name="decisionType">
+                        <option th:if="${roleConnecte == 'COMPANY_MANAGER' and candidature.currentStage.stageType.name() == 'DECISION_FINALE'}" value="ACCEPTED">Accepter</option>
+                        <option value="REJECTED">Refuser</option>
+                    </select>
+                    <label>Motif (obligatoire)</label>
+                    <textarea name="raison" required></textarea>
+                    <button type="submit" class="btn btn-principal" onclick="return confirm('Confirmer la decision ? Elle est definitive.')">Enregistrer la decision</button>
+                </form>
+                <p class="vide" th:if="${roleConnecte != 'COMPANY_MANAGER'}">Seul le responsable d'entreprise peut accepter une candidature, a l'etape de decision finale.</p>
             </div>
-
-            <h2>Entretiens</h2>
-            <table>
-                <tr><th>Date</th><th>Horaire</th><th>Evaluateur</th><th>Lieu</th><th>Statut</th></tr>
-                <tr th:each="i : ${entretiens}">
-                    <td th:text="${#temporals.format(i.scheduledStart, 'dd/MM/yyyy')}"></td>
-                    <td th:text="${i.horaireInterview} + ' - ' + ${i.horaireFin}"></td>
-                    <td th:text="${i.evaluateur.prenom} + ' ' + ${i.evaluateur.nom}"></td>
-                    <td th:text="${i.localisation}"></td>
-                    <td th:class="'statut-' + ${i.statut}" th:text="${i.statut}"></td>
-                </tr>
-            </table>
-            <p class="vide" th:if="${entretiens.isEmpty()}">Aucun entretien.</p>
-
-            <h2>Evaluations techniques</h2>
-            <table>
-                <tr><th>Evaluateur</th><th>Score /20</th><th>Recommandation</th><th>Points forts</th><th>Points faibles</th></tr>
-                <tr th:each="ev : ${evaluations}">
-                    <td th:text="${ev.evaluateur.prenom} + ' ' + ${ev.evaluateur.nom}"></td>
-                    <td th:text="${ev.scoreTechnique}"></td>
-                    <td th:text="${ev.recommendation}"></td>
-                    <td th:text="${ev.strengths}"></td>
-                    <td th:text="${ev.weaknesses}"></td>
-                </tr>
-            </table>
-            <p class="vide" th:if="${evaluations.isEmpty()}">Aucune evaluation.</p>
 
             <h2>Historique</h2>
             <table>
