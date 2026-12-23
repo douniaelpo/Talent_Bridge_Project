@@ -14,7 +14,7 @@ import java.util.Optional;
 
 public interface InterviewRepository extends JpaRepository<Interview, Long> {
 
-    List<Interview> findByApplication_Id(Long applicationId);
+
 
     Optional<Interview> findByIdAndOrganisationId(Long id, Long organisationId);
 

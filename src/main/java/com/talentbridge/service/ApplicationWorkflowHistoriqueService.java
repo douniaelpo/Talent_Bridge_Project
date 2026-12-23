@@ -87,11 +87,5 @@ public class ApplicationWorkflowHistoriqueService {
         return historiqueRepo.findByApplication_IdAndOrganisationId(applicationId, organisationId);
     }
 
-    public List<ApplicationWorkflowHistorique> getAllHistorique(Long organisationId) {
-        return historiqueRepo.findByOrganisationId(organisationId);
-    }
 
-    public long countHistoriqueByApplicationId(Long applicationId, Long organisationId) {
-        return historiqueRepo.countByApplication_IdAndOrganisationId(applicationId, organisationId);
-    }
 }

@@ -75,7 +75,7 @@ public class ConservationService {
 
         LocalDateTime limite = LocalDateTime.now().minusMonths(politique.getDureeConservationMois());
 
-        List<Application> candidatures = appRepo.findByOrganisationIdAndAnonymiseFalseAndStatutInAndApplicationDateBefore(
+        List<Application> candidatures = appRepo.findAAnonymiser(
                 politique.getOrganisation().getId(),
                 List.of(ApplicationStatut.ACCEPTE, ApplicationStatut.REJETE),
                 limite);

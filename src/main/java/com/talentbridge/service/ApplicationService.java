@@ -122,12 +122,7 @@ public class ApplicationService {
 
 
 
-    public long countApplicationsPerOrganisation(Long organisationId) {
 
-        verifierOrganisationId(organisationId);
-
-        return appRepo.countByOrganisationId(organisationId);
-    }
 
 
 
@@ -190,27 +185,14 @@ public class ApplicationService {
 
 
 
-    public long countApplicationsByStatut(Long organisationId, ApplicationStatut statut) {
-
-        verifierOrganisationId(organisationId);
-
-        if (statut == null) {
-            throw new BusinessRuleException("Le statut est obligatoire");
-        }
-
-        return appRepo.countByOrganisationIdAndStatut(organisationId, statut);
-    }
 
 
 
 
 
-    public boolean applicationExists(Long id, Long organisationId) {
 
-        verifierIdentifiants(id, organisationId);
 
-        return appRepo.existsByIdAndOrganisationId(id, organisationId);
-    }
+
 
 
 

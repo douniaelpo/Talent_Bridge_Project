@@ -13,9 +13,6 @@ public interface OrganisationWorkflowRepository extends JpaRepository<Organisati
 
     Optional<OrganisationWorkflow> findByIdAndOrganisationId(Long id, Long organisationId);
 
-    Optional<OrganisationWorkflow> findByOrganisationIdAndVersionNumber(Long organisationId, Integer versionNumber);
-
-    boolean existsByOrganisationIdAndVersionNumber(Long organisationId, Integer versionNumber);
 
     Optional<OrganisationWorkflow> findByOrganisationIdAndActiveTrue(Long organisationId);
 }

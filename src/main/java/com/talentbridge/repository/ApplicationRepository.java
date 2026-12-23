@@ -4,6 +4,8 @@ package com.talentbridge.repository;
 import com.talentbridge.entity.Application;
 import com.talentbridge.enums.ApplicationStatut;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -13,9 +15,7 @@ public interface ApplicationRepository extends JpaRepository<Application, Long> 
 
     List<Application> findByCandidatId(Long candidatId);
 
-    List<Application> findByStatut(ApplicationStatut statut);
 
-    long countAllByStatut(ApplicationStatut statut);
 
     List<Application> findByOrganisationId(Long organisationId);
 
@@ -29,7 +29,7 @@ public interface ApplicationRepository extends JpaRepository<Application, Long> 
 
     long countByOrganisationIdAndStatut(Long organisationId, ApplicationStatut statut);
 
-    boolean existsByIdAndOrganisationId(Long id, Long organisationId);
+
 
     boolean existsByCandidat_IdAndOffreVersion_Offer_Id(Long candidatId, Long offerId);
 
@@ -37,6 +37,11 @@ public interface ApplicationRepository extends JpaRepository<Application, Long> 
 
     boolean existsByOffreVersion_Offer_Id(Long offerId);
 
-    List<Application> findByOrganisationIdAndAnonymiseFalseAndStatutInAndApplicationDateBefore(
-            Long organisationId, List<ApplicationStatut> statuts, LocalDateTime date);
+    @Query("SELECT a FROM Application a WHERE a.organisation.id = :organisationId " +
+            "AND a.anonymise = false " +
+            "AND a.statut IN :statuts " +
+            "AND a.applicationDate < :date")
+    List<Application> findAAnonymiser(@Param("organisationId") Long organisationId,
+                                      @Param("statuts") List<ApplicationStatut> statuts,
+                                      @Param("date") LocalDateTime date);
 }

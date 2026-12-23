@@ -9,9 +9,7 @@ import java.util.Optional;
 
 public interface EvaluationRepository extends JpaRepository<Evaluation, Long> {
 
-    List<Evaluation> findByApplication_Id(Long applicationId);
 
-    List<Evaluation> findByEvaluateurId(Long evaluateurId);
 
     Optional<Evaluation> findByIdAndOrganisationId(Long id, Long organisationId);
 
@@ -25,5 +23,5 @@ public interface EvaluationRepository extends JpaRepository<Evaluation, Long> {
 
     boolean existsByApplication_Id(Long applicationId);
 
-    boolean existsByApplication_IdAndWorkflowStage_IdAndIdNot(Long applicationId, Long workflowStageId, Long evaluationId);
+
 }

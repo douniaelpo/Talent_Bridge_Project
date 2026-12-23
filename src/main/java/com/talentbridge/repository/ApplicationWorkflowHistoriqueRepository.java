@@ -12,7 +12,7 @@ public interface ApplicationWorkflowHistoriqueRepository extends JpaRepository<A
 
     List<ApplicationWorkflowHistorique> findByApplication_IdAndOrganisationId(Long applicationId, Long organisationId);
 
-    long countByApplication_IdAndOrganisationId(Long applicationId, Long organisationId);
+
 
     List<ApplicationWorkflowHistorique> findByOrganisationId(Long organisationId);
 
