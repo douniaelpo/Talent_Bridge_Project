@@ -31,7 +31,7 @@ public class Application {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "candidat_id", nullable = false)
-    @JsonIgnoreProperties({"hibernateLazyInitializer", "handler", "utilisateur", "organisation"})
+    @JsonIgnoreProperties({"hibernateLazyInitializer", "handler", "utilisateur"})
     private CandidateProfile candidat;
 
     @ManyToOne(fetch = FetchType.LAZY)
