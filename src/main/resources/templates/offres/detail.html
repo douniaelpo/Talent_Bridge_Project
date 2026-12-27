@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<head th:replace="~{fragments/layout :: head('Offre')}"></head>
+<body>
+<div class="page">
+
+    <header th:replace="~{fragments/layout :: entete}"></header>
+
+    <div class="contenu">
+        <aside th:replace="~{fragments/layout :: menu}"></aside>
+
+        <main>
+            <div th:replace="~{fragments/layout :: messages}"></div>
+
+            <a th:href="@{/offres}">&larr; Retour aux offres</a>
+
+            <h1 th:text="${offre.title}">Titre</h1>
+            <p class="sous-titre">
+                <span th:text="${offre.location}"></span> -
+                <span th:text="${offre.contractType}"></span> -
+                <span th:text="${offre.minExperienceYears} ?: 0"></span> an(s) d'experience -
+                version <span th:text="${offre.versionNumber}"></span>
+            </p>
+
+            <h2>Description</h2>
+            <p th:text="${offre.description}" style="white-space: pre-line;"></p>
+
+            <h2>Missions</h2>
+            <p th:text="${offre.missions}" style="white-space: pre-line;"></p>
+
+            <div class="encadre" th:if="${roleConnecte == 'CANDIDATE'}">
+                <h2>Postuler</h2>
+                <form th:action="@{/offres/{id}/postuler(id=${offre.id})}" method="post">
+                    <label for="source">Comment avez-vous connu cette offre ?</label>
+                    <select id="source" name="source">
+                        <option value="Site TalentBridge">Site TalentBridge</option>
+                        <option value="LinkedIn">LinkedIn</option>
+                        <option value="Bouche a oreille">Bouche a oreille</option>
+                        <option value="Autre">Autre</option>
+                    </select>
+                    <button type="submit" class="btn btn-principal">Envoyer ma candidature</button>
+                </form>
+            </div>
+
+            <p th:if="${roleConnecte == null}">
+                <a th:href="@{/login}">Connectez-vous</a> pour postuler a cette offre.
+            </p>
+
+        </main>
+    </div>
+
+    <footer th:replace="~{fragments/layout :: pied}"></footer>
+</div>
+</body>
+</html>

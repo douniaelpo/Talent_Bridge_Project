@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<head th:replace="~{fragments/layout :: head('Entretiens')}"></head>
+<body>
+<div class="page">
+
+    <header th:replace="~{fragments/layout :: entete}"></header>
+
+    <div class="contenu">
+        <aside th:replace="~{fragments/layout :: menu}"></aside>
+
+        <main>
+            <div th:replace="~{fragments/layout :: messages}"></div>
+
+            <h1>Entretiens</h1>
+
+            <form th:action="@{/recruteur/entretiens}" method="get" class="ligne-form" style="max-width: 800px;">
+                <div>
+                    <label>Candidat</label>
+                    <select name="candidatId">
+                        <option value="">Tous</option>
+                        <option th:each="c : ${candidats}" th:value="${c.key}" th:text="${c.value}" th:selected="${c.key == candidatId}"></option>
+                    </select>
+                </div>
+                <div>
+                    <label>Evaluateur</label>
+                    <select name="evaluateurId">
+                        <option value="">Tous</option>
+                        <option th:each="ev : ${evaluateurs}" th:value="${ev.id}" th:text="${ev.prenom} + ' ' + ${ev.nom}" th:selected="${ev.id == evaluateurId}"></option>
+                    </select>
+                </div>
+                <div>
+                    <label>Statut</label>
+                    <select name="statut">
+                        <option value="">Tous</option>
+                        <option th:each="s : ${statuts}" th:value="${s}" th:text="${s}" th:selected="${s == statut}"></option>
+                    </select>
+                </div>
+                <button type="submit" class="btn">Filtrer</button>
+            </form>
+            <br>
+
+            <table>
+                <tr><th>Date</th><th>Horaire</th><th>Candidat</th><th>Etape</th><th>Evaluateur</th><th>Statut</th><th>Avis</th><th></th></tr>
+                <tr th:each="i : ${entretiens}">
+                    <td th:text="${#temporals.format(i.scheduledStart, 'dd/MM/yyyy')}"></td>
+                    <td th:text="${i.horaireInterview} + ' - ' + ${i.horaireFin}"></td>
+                    <td>
+                        <a th:href="@{/recruteur/candidatures/{id}(id=${i.application.id})}"
+                           th:text="${i.application.anonymise} ? 'Candidat anonymise' : (${i.application.candidat.utilisateur.prenom} + ' ' + ${i.application.candidat.utilisateur.nom})"></a>
+                    </td>
+                    <td th:text="${i.workflowStage.nom}"></td>
+                    <td th:text="${i.evaluateur.prenom} + ' ' + ${i.evaluateur.nom}"></td>
+                    <td th:class="'statut-' + ${i.statut}" th:text="${i.statut}"></td>
+                    <td th:text="${i.avis != null ? i.avis : '-'}"></td>
+                    <td><a th:href="@{/recruteur/entretiens/{id}(id=${i.id})}">Voir</a></td>
+                </tr>
+            </table>
+            <p class="vide" th:if="${entretiens.isEmpty()}">Aucun entretien.</p>
+
+        </main>
+    </div>
+
+    <footer th:replace="~{fragments/layout :: pied}"></footer>
+</div>
+</body>
+</html>
