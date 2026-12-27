@@ -122,9 +122,15 @@ public class OrganisationWorkflowService {
     public OrganisationWorkflow activerWorkflow( Long organisationId, Long workflowId) {
 
         OrganisationWorkflow workflow = getWorkflowById(workflowId, organisationId);
+        List<WorkflowStage> etapes = stageRepo.findByWorkflow_IdOrderByOrdreAsc(workflowId);
 
         if (stageRepo.findByWorkflow_IdOrderByOrdreAsc(workflowId).isEmpty()) {
             throw new BusinessRuleException("Impossible d'activer un workflow sans étapes");
+
+        }
+        WorkflowStage derniereEtape = etapes.get(etapes.size() - 1);
+        if (derniereEtape.getStageType() != WorkflowStageType.DECISION_FINALE) {
+            throw new BusinessRuleException("La dernière étape du workflow doit être une décision finale");
         }
 
         List<OrganisationWorkflow> workflows = workflowRepo.findByOrganisationId(organisationId);
